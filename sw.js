@@ -1,6 +1,6 @@
 "use strict";
-const VERSION = "3ffd3ed0", FILES = ["app.js?v=3ffd3ed0", "cards.js?v=3ffd3ed0", "catalogue.js?v=3ffd3ed0", "finding.js?v=3ffd3ed0", "franchises.js?v=3ffd3ed0", "history.js?v=3ffd3ed0", "lists.js?v=3ffd3ed0", "marks.js?v=3ffd3ed0", "menu.js?v=3ffd3ed0", "next.js?v=3ffd3ed0", "review.js?v=3ffd3ed0", "shelf.js?v=3ffd3ed0", "shell.css?v=3ffd3ed0", "shell.js?v=3ffd3ed0", "style.css?v=3ffd3ed0"];
-const PAGE = `games-page-${VERSION}`, PICTURES = "games-pictures", KEY = "games-key", LIBRETRO = "https://thumbnails.libretro.com/";
+const VERSION = "44681970", FILES = ["app.js?v=44681970", "cards.js?v=44681970", "catalogue.js?v=44681970", "finding.js?v=44681970", "franchises.js?v=44681970", "history.js?v=44681970", "lists.js?v=44681970", "marks.js?v=44681970", "menu.js?v=44681970", "next.js?v=44681970", "review.js?v=44681970", "shelf.js?v=44681970", "shell.css?v=44681970", "shell.js?v=44681970", "style.css?v=44681970"];
+const PAGE = `games-page-${VERSION}`, PICTURES = "games-pictures", KEY = "games-key", SITES = ["thumbnails.libretro.com", "images.igdb.com"];
 const HERE = new URL("./", location.href), OWNER = HERE.hostname.endsWith(".github.io") ? HERE.hostname.split(".")[0] : "someone";
 addEventListener("install", (event) => event.waitUntil(caches.open(PAGE).then((store) => store.addAll(["./", ...FILES])).then(() => skipWaiting())));
 addEventListener("activate", (event) => event.waitUntil((async () => {
@@ -25,7 +25,7 @@ async function placeOf(game, group) {
 async function cover(game, group) {
   const place = await placeOf(game, group);
   if (!place) return none(404);
-  if (place.includes("/")) return fetch(LIBRETRO + place.split("/").map(encodeURIComponent).join("/"), { mode: "no-cors", referrerPolicy: "no-referrer", credentials: "omit" }).catch(() => none(504));
+  if (place.includes("/")) return !SITES.includes(place.split("/")[0]) ? none(404) : fetch(`https://${place}`, { mode: "no-cors", referrerPolicy: "no-referrer", credentials: "omit" }).catch(() => none(504));
   const store = await caches.open(PICTURES), at = new URL(`covers/${place}`, HERE).href, kept = await store.match(at);
   if (kept) return kept;
   let answer;
