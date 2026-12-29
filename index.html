@@ -8,27 +8,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=f3fe4538">
-<link rel="stylesheet" href="shell.css?v=f3fe4538">
-<script src="marks.js?v=f3fe4538"></script>
-<script src="finding.js?v=f3fe4538"></script>
-<script src="shell.js?v=f3fe4538"></script>
-<script src="app.js?v=f3fe4538" defer></script>
-<script src="menu.js?v=f3fe4538" defer></script>
-<script src="cards.js?v=f3fe4538" defer></script>
-<script src="shelf.js?v=f3fe4538" defer></script>
-<script src="sets.js?v=f3fe4538" defer></script>
-<script src="next.js?v=f3fe4538" defer></script>
-<script src="lists.js?v=f3fe4538" defer></script>
-<script src="history.js?v=f3fe4538" defer></script>
-<script src="review.js?v=f3fe4538" defer></script>
-<script src="catalogue.js?v=f3fe4538" defer></script>
+<link rel="stylesheet" href="style.css?v=0b7ddd23">
+<link rel="stylesheet" href="shell.css?v=0b7ddd23">
+<script src="marks.js?v=0b7ddd23"></script>
+<script src="finding.js?v=0b7ddd23"></script>
+<script src="shell.js?v=0b7ddd23"></script>
+<script src="app.js?v=0b7ddd23" defer></script>
+<script src="menu.js?v=0b7ddd23" defer></script>
+<script src="cards.js?v=0b7ddd23" defer></script>
+<script src="shelf.js?v=0b7ddd23" defer></script>
+<script src="sets.js?v=0b7ddd23" defer></script>
+<script src="next.js?v=0b7ddd23" defer></script>
+<script src="lists.js?v=0b7ddd23" defer></script>
+<script src="history.js?v=0b7ddd23" defer></script>
+<script src="review.js?v=0b7ddd23" defer></script>
+<script src="catalogue.js?v=0b7ddd23" defer></script>
+<script src="tabletop.js?v=0b7ddd23" defer></script>
 </head>
 <body>
 <header>
   <h1>My games</h1>
   <button type="button" id="restart" title="Starts My games again, with the newest version">Restart</button>
-  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
+  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#tabletop">Tabletop</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
 </header>
 <main>
   <form id="phone-setup" hidden>
@@ -223,6 +224,28 @@
       <ol id="catalogue-results" class="games"></ol>
       <button id="catalogue-more" class="more-button" type="button" hidden>Show more</button>
     </div>
+  </section>
+  <section id="tabletop" hidden>
+    <p id="table-hint" class="hint"></p>
+    <form id="table-filters">
+      <input type="search" name="q" placeholder="Title in any language, franchise, designer or publisher" aria-label="Find a tabletop game" autocomplete="off">
+      <div class="row">
+        <label>Type <select name="type"></select></label>
+        <label data-for="games">Players <input name="players" type="number" min="1" placeholder="any"></label>
+        <label data-for="games">Longest (minutes) <input name="minutes" type="number" min="1" placeholder="any"></label>
+        <label data-for="games">Digital version <select name="digital"><option value="">Any</option><option value="yes">Has one</option><option value="mine">I have one</option></select></label>
+        <label data-for="games">Play alone <select name="alone"><option value="">Any</option><option value="yes">Possible in any way</option><option value="screen">On a screen</option><option value="table">At the table</option></select></label>
+        <label data-for="games">Played <select name="played"><option value="">Any</option><option value="no">Not played</option><option value="yes">Played</option></select></label>
+        <label data-for="sets">Show <select name="show"><option value="">Those I have something of</option><option value="all">All</option></select></label>
+        <label data-for="games">Sort by <select name="sort"><option value="">Title</option><option value="eager">Eagerness</option><option value="known">Best known</option><option value="year">Newest</option><option value="old">Oldest</option><option value="short">Shortest</option></select></label>
+      </div>
+    </form>
+    <p id="table-count" role="status"></p>
+    <p id="table-wrong" class="problem" role="alert"></p>
+    <ul id="table-list" class="lines"></ul>
+    <button id="table-more" class="more-button" type="button" hidden>Show more</button>
+    <details id="table-new" class="add"><summary>Add a game that is not in the list</summary><div></div></details>
+    <div id="table-one"></div>
   </section>
   <p id="source" class="hint"></p>
   <footer id="phone-foot"><p id="phone-note" role="status"></p><button type="button" id="phone-forget">Remove the access key from this device</button></footer>

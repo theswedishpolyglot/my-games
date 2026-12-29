@@ -56,7 +56,7 @@
   const requests = new Marks({ repo: REPO, key: () => key, changed() { still = null; }, status: (text) => { still = null; said = text; note(); }, old: (about, one) => over(about, one) && one.qt < Date.now() - 7 * DAY });
   const waiting = () => (still ??= Object.entries(join(requests.books, requests.unsaved)).filter(([about, one]) => one.q && !over(about, one)).sort(([, a], [, b]) => a.qt - b.qt).map(([, one]) => [one.q.path, one.q.body]));
   const ABOUT = {
-    say: (b) => b.key, review: (b) => `${b.question}|${b.key}`, franchise: (b) => `${b.franchise}|${b.key}`, "make-list": (b) => b.key, "in-list": (b) => `${b.list}|${b.key}`, "drop-list": (b) => b.list,
+    say: (b) => b.key, review: (b) => `${b.question}|${b.key}`, franchise: (b) => `${b.franchise}|${b.key}`, "make-list": (b) => b.key, "in-list": (b) => `${b.list}|${b.key}`, "drop-list": (b) => b.list, tabletop: (b) => b.key,
   };
   const bodies = (path) => waiting().filter(([name]) => name === path).map(([, body]) => body);
   function overlay(answer) {
@@ -112,6 +112,16 @@
     const some = (await load("lists.json")).lists.filter((one) => one.kind !== OWN);
     return { lists: [...(await Promise.all((await own()).map(async (one) => { const { games, ...rest } = await list(one.key); return rest; }))), ...some] };
   }
+  function tabletop(now) {
+    const mine = new Map(now.games.map((game) => [game.key, game]));
+    for (const { key: at, have, played, eager, facts } of bodies("tabletop")) {
+      const one = { ...(have ? { have } : {}), ...(played ? { played } : {}), ...(eager != null ? { eager } : {}), ...(facts ? { facts } : {}) }, game = mine.get(at) ?? { key: at };
+      if (Object.keys(one).length) { game.mine = one; mine.set(at, game); }
+      else if (game.title) delete game.mine;
+      else mine.delete(at);
+    }
+    return { ...now, games: [...mine.values()] };
+  }
   const PARTS = { game: "titles", collection: "collections", expansion: "extras" };
   function corrected(now, at) {
     for (const { franchise, key: game, said: what } of bodies("franchise")) {
@@ -130,6 +140,7 @@
     if (name === "find.json") return Finding.find(await rows(values.in), values);
     if (name === "review.json") return values.question === "interest" ? Finding.others(await rows(Finding.groupOf(values.platform)), values) : Finding.owned(await rows(values.in), values.in ?? "");
     if (name === "wishes.json") return Finding.wishes(await rows());
+    if (name === "tabletop.json") return tabletop(await load(name));
     if (name === "lists.json") return overlay(await lists());
     if (name === "list.json") return overlay((await list(values.key)) ?? { problem: "This is not in the lists any more." });
     const asked = { ...values, place: values.platform || values.in || "" };

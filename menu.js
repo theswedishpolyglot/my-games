@@ -10,6 +10,7 @@ const Menu = {};
     play: [["next", {}, "Play next"], ["shelf", { scope: "played" }, "Titles"], ["series", { show: "done" }, "Series"], ["franchises", { show: "done" }, "Franchises"]],
     discover: [["shelf", { scope: "discover" }, "Titles"], ["gaps", {}, "Missing from my series"], ["franchises", { show: "new" }, "New franchises"], ["catalogue", {}, "Everything released"]],
   };
+  const TABLETOP = [["tabletop", {}, "My games"], ["tabletop", { view: "series" }, "Series"], ["tabletop", { view: "franchises" }, "Franchises"], ["tabletop", { view: "designers" }, "Designers"], ["tabletop", { view: "publishers" }, "Publishers"], ["tabletop", { view: "wishes" }, "Wishlist"], ["tabletop", { view: "find" }, "Find and add"]];
   const LARGEST = { playstation: "PS3", nintendo: "Switch", pc: "PC" };
   const to = ([page, more], group, platform) => (page === "catalogue" ? address(page, { platform: platform || LARGEST[group] }) : address(page, { in: group, ...more, platform }));
   const read = (hash) => { const [page, text] = hash.slice(1).split("?"); return { page, query: new URLSearchParams(text) }; };
@@ -23,6 +24,7 @@ const Menu = {};
   Menu.platformsOf = (group) => PLATFORM[group] ?? Object.values(PLATFORM).flat();
   function placeOf(hash) {
     const { page, query } = read(hash), platform = query.get("platform") ?? "", group = page === "catalogue" ? Menu.groupOf(platform) || "playstation" : query.get("in");
+    if (page === "tabletop") return { tab: page, side: "", view: query.has("game") ? null : TABLETOP.find(([, more]) => (more.view ?? "") === (query.get("view") ?? "")), platform: "" };
     const isSet = SETS.some(([name]) => name === page);
     if (query.has("one") && group in GROUPS) return { tab: group, side: "browse", view: VIEWS.browse.find(([name]) => name === (page !== "company" ? page : query.get("part") === "publishers" ? "publishers" : "developers")), platform, inside: true };
     if (!(group in GROUPS) || query.has("one")) return isSet || page === "company" ? { tab: "franchises", side: "", view: query.has("one") ? null : SETS.find(([name]) => name === page), platform } : { tab: page === "game" || page === "shelf" ? "" : page || "search" };
@@ -52,7 +54,7 @@ const Menu = {};
       if (link.dataset.tab) link.href = open(link.dataset.tab);
       (link.dataset.tab ?? link.hash.slice(1)) === tab ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
     }
-    const some = side ? VIEWS[side] : view ? SETS : [];
+    const some = side ? VIEWS[side] : tab === "tabletop" ? TABLETOP : view ? SETS : [];
     $("#menu").hidden = !some.length;
     $("#menu-sides").hidden = !side;
     $("#menu-sides").replaceChildren(...(side ? Object.entries(SIDES).map(([name, text]) => make("a", { href: open(tab, name, platform), ...(name === side ? { "aria-current": "true" } : {}) }, text)) : []));

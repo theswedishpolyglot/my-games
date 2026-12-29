@@ -174,6 +174,7 @@ function route() {
   asked += 1;
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== (SECTION[page] ?? page);
   Menu.show(location.hash);
+  $("#source").hidden = page === "tabletop";
   $("#cover-offer").hidden = covers || localStorage.getItem("covers") === "no" || !["shelf", "sets", "company", "game", "lists", "next"].includes(SECTION[page] ?? page);
   if (page === "search") return openSearch(query);
   return PAGES[page](new URLSearchParams(query));

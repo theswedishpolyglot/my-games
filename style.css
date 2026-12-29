@@ -232,3 +232,14 @@ section h3 + .hint { margin-top: -4px; }
 .dlc ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
 section h4 { font: 600 16px/1.3 Georgia, serif; margin: 22px 0 10px; }
 #set-one :is(h3, h4) .facts, #company-one h3 .facts, #game-one h3 .facts { font-weight: normal; font-size: 0.9rem; }
+
+.fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 4px 0 16px; }
+#table-new { margin-top: 28px; }
+#table-list li > div:first-child { min-width: 0; flex: 1 1 260px; }
+#table-list li, #table-one .lines li { flex-wrap: wrap; }
+#table-one .choices { margin: 14px 0; }
+#table-one dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; }
+#table-one dt { color: var(--soft); }
+#table-one dd { margin: 0; overflow-wrap: anywhere; }
+.press { display: flex; flex-wrap: wrap; gap: 6px; }
+.press [aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
