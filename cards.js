@@ -8,7 +8,7 @@ function cover(game, group = "") {
 }
 const copyText = ([platform, from, edition, included, n]) => [platform + (from ? ` ${from}` : ""), edition, included ? "with another edition" : "", n > 1 ? `${n} copies` : ""].filter(Boolean).join(", ");
 const haveText = (game) => [...game.have.map(copyText), ...game.inside.map((edition) => `In your ${edition}`)].join(" · ");
-const kindText = (game) => ({ expansion: "Expansion", collection: "Collection", software: "Software" })[game.type] ?? "";
+const kindText = (game) => (game.large ? `Expansion, ${game.large}` : { expansion: "Expansion", collection: "Collection", software: "Software" }[game.type] ?? "");
 function card(game, { group = "", missing = false, more = null } = {}) {
   const have = haveText(game), lacks = missing && !game.owned;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
@@ -76,8 +76,8 @@ PAGES.game = async (query) => {
     game.owned ? null : make("p", { class: "tools-row" }, wishButton(game, problem)), lists, wrong)),
   ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
+  ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
-  ...(game.extras.length ? [make("h3", {}, "Expansions"), make("ul", { class: "cards small" }, ...game.extras.map((one) => card(one, { missing: one.missing })))] : []),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
 };

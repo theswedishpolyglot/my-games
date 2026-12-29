@@ -120,7 +120,7 @@
       if (!one) continue;
       const inside = what === "in" || (what === "" && one.corrected === "out");
       now[from] = now[from].filter((each) => each !== one);
-      now[inside ? PARTS[one.type] : "perhaps"].push({ ...one, corrected: what });
+      now[!inside ? "perhaps" : one.large ? "titles" : PARTS[one.type]].push({ ...one, corrected: what });
     }
     return now;
   }

@@ -8,7 +8,7 @@ const Finding = {};
   Finding.groupOf = groupOf;
   const plain = (text) => (text.replaceAll("&", " and ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}_]+/gu) ?? []).join(" ");
   const EMPTY = { year: null, genre: "", subgenre: "", critics: null, users: null, hours: null, hours_all: null, status: "new", rating: null, intent: null, owned: false, wanted: false, platforms: [], have: [], inside: [], parent: "", said: "", why: [],
-    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, dlc: false, mine: false };
+    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", dlc: false, mine: false };
   Finding.join = (files) => {
     const all = new Map();
     for (const { rows } of files) for (const row of rows) {
@@ -18,7 +18,7 @@ const Finding = {};
     }
     return [...all.values()].sort((a, b) => a.n - b.n);
   };
-  const BRIEF = ["key", "title", "year", "type", "genre", "subgenre", "critics", "users", "hours", "hours_all", "status", "rating", "intent", "owned", "wanted", "inside", "parent", "said", "why"];
+  const BRIEF = ["key", "title", "year", "type", "genre", "subgenre", "critics", "users", "hours", "hours_all", "status", "rating", "intent", "owned", "wanted", "inside", "large", "parent", "said", "why"];
   const at = (platform, place) => !place || platform === place || groupOf(platform) === place;
   const inGroup = (row, group) => (group ? row.here.includes(group) : row.owned);
   const brief = Finding.brief = (row, group = "") => ({ ...Object.fromEntries(BRIEF.map((field) => [field, row[field]])), platforms: group ? row.platforms.filter((one) => at(one, group)) : row.platforms,
@@ -36,6 +36,7 @@ const Finding = {};
     if (show === "elsewhere") return row.owned && !inGroup(row, group);
     return !row.owned && (show !== "new" || !row.listed) && (show !== "listed" || row.listed);
   }
+  const isWhole = (row) => row.type !== "expansion" || Boolean(row.large);
   const by = (field, way) => (a, b) => (a[field] == null) - (b[field] == null) || way * ((a[field] ?? 0) - (b[field] ?? 0));
   const ORDERS = { title: () => 0, critics: by("critics", -1), users: by("users", -1), year: by("year", -1), old: by("year", 1), short: by("hours", 1), long: by("hours", -1), short_all: by("hours_all", 1), intent: by("intent", -1), rating: by("rating", -1),
     suggested: (a, b) => b.suggested - a.suggested, last: (a, b) => !a.last - !b.last || (a.last < b.last) - (a.last > b.last) };
@@ -49,7 +50,7 @@ const Finding = {};
       if (limits.some(([limit, field, most]) => row[field] == null || (most ? row[field] > limit : row[field] < limit))) continue;
       const here = (platforms) => (group ? platforms.filter((one) => groupOf(one) === group) : platforms);
       const values = { platform: here(row.platforms), owned: [inGroup(row, group) ? "yes" : "no"], status: DONE.has(row.status) ? [row.status, "done"] : [row.status], genre: [row.genre || NONE], subgenre: [row.subgenre || NONE], view: [row.view || NONE],
-        type: ["game", "collection"].includes(row.type) ? [row.type, "main"] : [row.type], copy: row.copy, region: row.region, chinese: row.chinese,
+        type: isWhole(row) && row.type !== "software" ? [row.type, "main"] : [row.type], copy: row.copy, region: row.region, chinese: row.chinese,
         emulator: [...new Set(Object.entries(row.emulators).flatMap(([platform, some]) => (at(platform, wanted.platform || group) ? some : [])))] };
       if (scope === "mine" && !wanted.platform) { const mine = [...new Set(here(row.have.map(([platform]) => platform)))]; if (mine.length) values.platform = mine; }
       const off = chosen.filter((field) => !values[field].includes(wanted[field]));
@@ -75,7 +76,7 @@ const Finding = {};
   const byPlace = (rows) => new Map(rows.map((row) => [row.n ?? 0, row]));
   const some = (places, there) => places.map((n) => there.get(n)).filter(Boolean);
   function total(key, name, games, place) {
-    const here = games.filter((row) => !place || row.platforms.some((one) => at(one, place))), main = here.filter((row) => row.type !== "expansion"), have = main.filter((row) => inGroup(row, place)), extras = here.filter((row) => row.type === "expansion");
+    const here = games.filter((row) => !place || row.platforms.some((one) => at(one, place))), main = here.filter(isWhole), have = main.filter((row) => inGroup(row, place)), extras = here.filter((row) => !isWhole(row));
     if (main.length < 2 && !have.length) return null;
     const scores = main.map((row) => row.critics).filter((n) => n != null);
     const face = (have.length ? have : main).reduce((best, row) => { const more = (row.critics ?? 0) - (best.critics ?? 0) || (best.year ?? 9999) - (row.year ?? 9999); return more > 0 ? row : best; });
@@ -92,7 +93,7 @@ const Finding = {};
   Finding.gaps = (sets, rows, { kind = "series", place = "" }) => {
     const there = byPlace(rows), found = [];
     for (const [key, name, , places] of sets[kind]) {
-      const games = some(places, there).filter((row) => row.type === "game" && (!place || row.platforms.some((one) => at(one, place)))), have = games.filter((row) => row.owned), missing = games.filter((row) => isMissing(row) && !refused(row));
+      const games = some(places, there).filter((row) => isWhole(row) && ["game", "expansion"].includes(row.type) && (!place || row.platforms.some((one) => at(one, place)))), have = games.filter((row) => row.owned), missing = games.filter((row) => isMissing(row) && !refused(row));
       if (have.length && missing.length) found.push({ key, name, have: have.length, done: have.filter((row) => DONE.has(row.status)).length, games: missing.map((row) => brief(row, place)) });
     }
     const part = (one) => one.games.length / (one.games.length + one.have);
@@ -103,9 +104,9 @@ const Finding = {};
     for (const kind of ["developers", "publishers"]) {
       const one = sets[kind].find(([at]) => at === key);
       if (!one) continue;
-      const games = some(one[3], there), part = (type) => games.filter((row) => row.type === type).map((row) => ({ ...brief(row), missing: isMissing(row), corrected: "" }));
+      const games = some(one[3], there), part = (fits) => games.filter(fits).map((row) => ({ ...brief(row), missing: isMissing(row), corrected: "", part: "main" }));
       found.name ??= one[1];
-      found[kind] = { ...total(key, one[1], games, ""), titles: part("game"), collections: part("collection"), extras: part("expansion") };
+      found[kind] = { ...total(key, one[1], games, ""), titles: part((row) => isWhole(row) && ["game", "expansion"].includes(row.type)), collections: part((row) => row.type === "collection"), extras: part((row) => !isWhole(row)) };
     }
     return found.name ? { key, ...found } : null;
   };

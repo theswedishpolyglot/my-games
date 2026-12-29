@@ -19,15 +19,15 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
   const linkTo = (what, key, more) => address(isCompany(what) ? "company" : what, { one: key, ...more });
   const links = (name, what, some, more) => (some.length ? make("p", {}, `${name}: `, ...some.flatMap(([key, text], n) => [n ? ", " : "", make("a", { href: linkTo(what, key, more) }, text)])) : null);
   Menu.links = links;
-  const tile = (f) => make("li", {}, make("a", { href: linkTo(kind, f.key, { in: group, platform: place(), part: kind === "publishers" ? kind : "" }) }, cover({ ...f.face, title: f.name }, group), make("span", { class: "title" }, f.name),
-    make("span", { class: "facts" }, fresh ? [plural(f.games, "game"), f.critics && `★ ${f.critics}`].filter(Boolean).join(" · ") : [`You have ${count(f.have)} of ${plural(f.games, "game")}`, f.hours ? `${count(f.hours)} h` : ""].filter(Boolean).join(" · ")),
-    !fresh && f.missing ? make("span", { class: "gap" }, `${count(f.missing)} missing`) : null,
+  const tile = (f, href, group, isNew = false) => make("li", {}, make("a", { href }, cover({ ...f.face, title: f.name }, group), make("span", { class: "title" }, f.name),
+    make("span", { class: "facts" }, isNew ? [plural(f.games, "game"), f.critics && `★ ${f.critics}`].filter(Boolean).join(" · ") : [`You have ${count(f.have)} of ${plural(f.games, "game")}`, f.hours ? `${count(f.hours)} h` : ""].filter(Boolean).join(" · ")),
+    !isNew && f.missing ? make("span", { class: "gap" }, `${count(f.missing)} missing`) : null,
     f.done ? make("span", { class: "read" }, `✓ ${count(f.done)} completed`) : f.played ? make("span", { class: "tried" }, `${count(f.played)} played`) : null));
   function draw() {
     const words = plain(filters.elements.q.value).split(/\s+/).filter(Boolean), sorts = fresh ? NEW : SORTS;
     const found = all.filter((f) => words.every((word) => f.text.includes(word)) && SHOWN[filters.elements.show.value][1](f)).sort(sorts[filters.elements.sort.value][1]);
     $("#set-count").textContent = found.length ? `${count(found.length)} ${KINDS[kind][found.length === 1 ? 0 : 1]}${fresh ? " of which you have nothing. They have at least three games, and two with a score." : ""}` : "Nothing found. Try fewer words or another choice.";
-    $("#set-cards").replaceChildren(...found.slice(0, shown).map(tile));
+    $("#set-cards").replaceChildren(...found.slice(0, shown).map((f) => tile(f, linkTo(kind, f.key, { in: group, platform: place(), part: kind === "publishers" ? kind : "" }), group, fresh)));
     $("#set-more").hidden = found.length <= shown;
   }
   const here = () => {
@@ -91,14 +91,14 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
     return box;
   }
   const shortly = (title, whole) => (title.toLowerCase().startsWith(whole.toLowerCase()) ? title.slice(whole.length).replace(/^[\s:–-]+/, "") || title : title);
-  function games(f, more = () => null, again = () => {}) {
+  const PARTS = { main: "Main", "spin-offs": "Spin-offs", collections: "Collections", large: "Large expansions", small: "DLC and expansions" };
+  function games(f, more = () => null, again = () => {}, all = false) {
     const show = make("select"), families = make("select"), at = make("select"), body = make("div");
-    const main = [...f.titles, ...f.collections], inside = new Map(main.map((game) => [game.key, game])), beside = new Set(f.beside ?? []);
+    const main = [...f.titles, ...f.collections], inside = new Map(main.map((game) => [game.key, game]));
     const under = Map.groupBy(f.extras, (one) => (inside.has(one.parent) ? one.parent : ""));
     const present = new Set([...main, ...f.extras].flatMap((game) => game.platforms)), groups = Object.keys(GROUPS).filter((name) => Menu.platformsOf(name).some((one) => present.has(one)));
-    const placed = new Set((f.parts ?? []).flatMap((part) => part.games));
-    const parts = f.parts?.length ? [...f.parts.map((part) => [part.kind === "series" ? part.name : { main: "Other main games", "spin-offs": "Spin-offs", collections: "Collections" }[part.kind], part.games.map((key) => inside.get(key)).filter(Boolean), part.kind === "series" ? part.key : ""]), ["Put in by you", main.filter((game) => !placed.has(game.key))]]
-      : [["Games", f.titles], ["Collections", f.collections]];
+    const parts = Object.entries(Object.groupBy(main, (game) => (game.type === "collection" ? "collections" : game.part ?? "main"))).sort(([a], [b]) => Object.keys(PARTS).indexOf(a) - Object.keys(PARTS).indexOf(b));
+    const series = (f.series ?? []).map((one) => ({ ...one, games: one.games.map((key) => inside.get(key)).filter(Boolean) })).filter((one) => one.games.length > 1 && (f.series.length > 1 || one.games.length < main.length));
     const choose = () => {
       fill(show, Object.entries(WHICH).map(([key, [name]]) => [key, name]), which);
       fill(families, [["", "All"], ...groups.map((name) => [name, GROUPS[name]])], family);
@@ -107,20 +107,24 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
       families.parentElement.hidden = groups.length < 2 && !family;
       at.parentElement.hidden = known.length < 2 && !platform;
     };
-    const fits = (game) => WHICH[which][1](game) && hereToo(game);
+    const fits = (game) => all || (WHICH[which][1](game) && hereToo(game));
     const extrasIn = (game) => (under.get(game.key) ?? []).filter(hereToo);
-    const mark = (game) => { const its = extrasIn(game), tags = [beside.has(game.key) ? make("span", { class: "tag" }, "Spin-off") : null, its.length ? extrasOf(game, its, more) : null, more(game)].filter(Boolean); return tags.length ? make("div", { class: "under" }, ...tags) : null; };
+    const isShown = (game) => fits(game) || (hereToo(game) && extrasIn(game).some(fits));
+    const below = (game) => { const its = extrasIn(game), tags = [its.length ? extrasOf(game, its, more) : null, more(game)].filter(Boolean); return tags.length ? make("div", { class: "under" }, ...tags) : null; };
+    const numbers = (every) => make("span", { class: "facts" }, ` You have ${count(every.filter(all ? (game) => game.owned : ownedHere).length)} of ${count(every.length)}`);
+    const section = (level, name, some, every) => {
+      const list = make("ul", { class: "cards" }), next = button("Show more", () => add());
+      const add = () => { list.append(...some.slice(list.children.length, list.children.length + STEP).map((game) => card(game, { group: all ? "" : family, missing: game.missing, more: below(game) }))); next.hidden = list.children.length >= some.length; };
+      add();
+      return [make(level, {}, name, numbers(every)), list, next];
+    };
     const fillIn = () => {
-      const found = parts.map(([name, some = [], key]) => [name, some.filter((game) => fits(game) || (hereToo(game) && extrasIn(game).some(fits))), key, some.filter(hereToo)]).filter(([, some]) => some.length);
-      const lone = (under.get("") ?? []).filter(fits);
-      if (lone.length) found.push(["DLC for other games", lone, "", lone]);
-      body.replaceChildren(...found.flatMap(([name, some, key, every]) => {
-        const list = make("ul", { class: "cards" }), next = button("Show more", () => add());
-        const add = () => { list.append(...some.slice(list.children.length, list.children.length + STEP).map((game) => card(game, { group: family, missing: game.missing, more: mark(game) }))); next.hidden = list.children.length >= some.length; };
-        add();
-        const heading = make("h3", {}, key ? make("a", { href: linkTo("series", key, { in: family, platform }) }, name) : name, make("span", { class: "facts" }, ` You have ${count(every.filter(ownedHere).length)} of ${count(every.length)}`));
-        return [heading, list, next];
-      }));
+      const found = parts.map(([part, some]) => [part === "main" && !f.perhaps ? "Games" : PARTS[part], some.filter(isShown), all ? some : some.filter(hereToo)]).filter(([, some]) => some.length);
+      const lone = (under.get("") ?? []).filter(fits), those = series.filter((one) => one.games.some(isShown));
+      if (lone.length) found.push(["DLC for other games", lone, lone]);
+      const alone = found.length === 1 && found[0][0] === PARTS.main;
+      body.replaceChildren(...(those.length ? [make("h3", {}, "Series"), make("ul", { class: "cards" }, ...those.map((one) => tile(counted(one), linkTo("series", one.key, { in: family, platform }), family)))] : []),
+        ...(alone ? section("h3", "Titles", ...found[0].slice(1)) : [f.series && found.length ? make("h3", {}, "Titles") : null, ...found.flatMap(([name, some, every]) => section(f.series ? "h4" : "h3", name, some, every))].filter(Boolean)));
       if (!found.length) body.replaceChildren(make("p", {}, "Nothing here with these choices."));
       again(sum(main.filter(hereToo), f.extras.filter(hereToo)));
     };
@@ -135,9 +139,14 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
       choose();
       fillIn();
     });
-    choose();
+    if (!all) choose();
     fillIn();
-    return [filters, body];
+    return all ? [body] : [filters, body];
+  }
+  Menu.games = games;
+  function counted({ key, name, games: every }) {
+    const some = every.filter(hereToo), have = some.filter(ownedHere), best = (have.length ? have : some).reduce((best, game) => ((game.critics ?? 0) > (best.critics ?? 0) ? game : best));
+    return { key, name, face: best, games: some.length, have: have.length, missing: some.filter((game) => game.missing).length, played: some.filter((game) => game.status === "played").length, done: some.filter(isDone).length, hours: Math.round(have.reduce((all, game) => all + (game.hours ?? 0), 0)) };
   }
   function sum(main, extras) {
     const have = main.filter(ownedHere), missing = main.filter((game) => game.missing).length, left = have.reduce((all, game) => all + (isDone(game) ? 0 : game.hours ?? 0), 0), done = main.filter(isDone).length;
@@ -160,7 +169,7 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
     box.addEventListener("change", show);
     const line = (game, text, said, more = "") => make("li", {}, `${game.title}${game.year ? ` (${game.year})` : ""}${more}`, button(text, () => change(game, said)));
     one.replaceChildren(...[make("p", {}, back(now, `← All ${KINDS[now][1]}`)), make("h2", {}, f.name), facts,
-      f.parts?.length ? null : links(f.series?.length === 1 ? "Series" : "Series in it", "series", f.series ?? [], { in: family }), links("Franchise", "franchises", f.franchises ?? [], { in: family }),
+      links("Franchise", "franchises", f.franchises ?? [], { in: family }),
       wrong, ...games(f, (game) => (game.corrected === "in" ? tools(game, "Take back", "") : tools(game, "Take out", "out")), (text) => { facts.textContent = text; }),
       make("details", { class: "add", ...(editing ? { open: "" } : {}) }, make("summary", {}, `Correct this ${word}`), make("div", { class: "inside" },
         make("p", { class: "hint" }, now === "series" ? "Series come from Wikidata and from titles that begin the same way. What you change here comes first, and can be taken back." : "Franchises come from your sheet and the catalogues. What you change here comes first, and can be taken back."), make("label", { class: "tick" }, box, "Show a button to take out a game"),
