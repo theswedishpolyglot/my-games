@@ -169,6 +169,7 @@ span.cover { display: grid; place-items: center; padding: 8px; text-align: cente
 .lines small { display: block; color: var(--soft); font-size: 14px; }
 .lines .title { color: var(--ink); text-decoration: none; }
 .lines .read { white-space: nowrap; }
+.lines li > .facts { overflow-wrap: normal; }
 .lines button { font-size: 14px; padding: 3px 10px; }
 .have { color: var(--ink); font-size: 14px; }
 .cards .have { color: var(--ink); }

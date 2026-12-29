@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "b4925dea", FILES = ["app.js?v=b4925dea", "cards.js?v=b4925dea", "catalogue.js?v=b4925dea", "finding.js?v=b4925dea", "history.js?v=b4925dea", "lists.js?v=b4925dea", "marks.js?v=b4925dea", "menu.js?v=b4925dea", "next.js?v=b4925dea", "review.js?v=b4925dea", "sets.js?v=b4925dea", "shelf.js?v=b4925dea", "shell.css?v=b4925dea", "shell.js?v=b4925dea", "style.css?v=b4925dea"];
+const VERSION = "4d82b063", FILES = ["app.js?v=4d82b063", "cards.js?v=4d82b063", "catalogue.js?v=4d82b063", "finding.js?v=4d82b063", "history.js?v=4d82b063", "lists.js?v=4d82b063", "marks.js?v=4d82b063", "menu.js?v=4d82b063", "next.js?v=4d82b063", "review.js?v=4d82b063", "sets.js?v=4d82b063", "shelf.js?v=4d82b063", "shell.css?v=4d82b063", "shell.js?v=4d82b063", "style.css?v=4d82b063"];
 const PAGE = `games-page-${VERSION}`, PICTURES = "games-pictures", KEY = "games-key", SITES = ["thumbnails.libretro.com", "images.igdb.com"];
 const HERE = new URL("./", location.href), OWNER = HERE.hostname.endsWith(".github.io") ? HERE.hostname.split(".")[0] : "someone";
 addEventListener("install", (event) => event.waitUntil(caches.open(PAGE).then((store) => store.addAll(["./", ...FILES])).then(() => skipWaiting())));

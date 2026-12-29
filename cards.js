@@ -9,11 +9,23 @@ function cover(game, group = "") {
 const copyText = ([platform, from, edition, included, n]) => [platform + (from ? ` ${from}` : ""), edition, included ? "with another edition" : "", n > 1 ? `${n} copies` : ""].filter(Boolean).join(", ");
 const haveText = (game) => [...game.have.map(copyText), ...game.inside.map((edition) => `In your ${edition}`)].join(" · ");
 const kindText = (game) => (game.large ? `Expansion, ${game.large}` : { expansion: "Expansion", collection: "Collection", software: "Software" }[game.type] ?? "");
+const sizeNumber = (n) => { let at = 0; for (; n >= 1024 && at < 4; at++) n /= 1024; return `${n.toLocaleString("en", { maximumFractionDigits: at > 2 && n < 100 ? 1 : 0 })} ${["bytes", "KB", "MB", "GB", "TB"][at]}`; };
+const SIZED = { Disc: "disc", Cartridge: "cartridge", Download: "download", Installed: "installed" };
+const sizeText = ([n, kind, least]) => `${least ? "at least " : ""}${sizeNumber(n)} ${SIZED[kind] ?? kind}`.trim();
+const sizeOf = (one) => (one?.bytes ? sizeText([one.bytes, one.kind, one.least]) : "");
+function sizeTable(entries) {
+  const lines = entries.filter((entry) => entry.size).map(({ platform, title, size }) => {
+    const regions = Object.entries(size.regions).map(([region, n]) => [{ japan: "Japan", pal: "Europe and PAL", america: "North America", other: "elsewhere" }[region], sizeNumber(n)]), differ = new Set(regions.map(([, n]) => n)).size > 1;
+    const more = [differ ? regions.map(([region, n]) => `${region} ${n}`).join(", ") : "", size.download && size.download !== size.bytes ? `From the store: ${sizeNumber(size.download)}` : "", size.note].filter(Boolean);
+    return make("tr", {}, make("th", { scope: "row" }, PLATFORMS[platform] ?? platform, make("small", {}, title)), make("td", {}, sizeOf(size) || "Not known"), make("td", {}, ...more.map((text) => make("small", {}, text))));
+  });
+  return lines.length ? [make("h3", {}, "File size"), make("div", { class: "scroll" }, make("table", { class: "words" }, make("tbody", {}, ...lines)))] : [];
+}
 function card(game, { group = "", missing = false, more = null } = {}) {
   const have = haveText(game), lacks = missing && !game.owned;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
     make("span", { class: "facts" }, [game.year, kindText(game), have ? "" : game.platforms.join(", ")].filter(Boolean).join(" · ")),
-    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, mark(game)), more);
+    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, mark(game)), more);
 }
 const tell = async (game, said, problem) => {
   const answer = await send("say", { key: game.key, said });
@@ -29,7 +41,7 @@ function wishButton(game, problem) {
 }
 function findRow(game, group = "") {
   const wrong = make("p", { class: "problem" }), problem = (text) => { wrong.textContent = text; };
-  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.hours == null ? "" : `${game.hours} h`, game.platforms.join(", ")];
+  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.hours == null ? "" : `${game.hours} h`, game.size ? sizeText(game.size) : "", game.platforms.join(", ")];
   const row = make("li", { class: "find" }, make("a", { class: "poster", href: gameLink(game.key), tabindex: "-1", "aria-hidden": "true" }, cover(game, group)), make("div", {},
     make("a", { class: "title", href: gameLink(game.key) }, game.title), make("p", { class: "facts" }, facts.filter(Boolean).join(" · ")),
     make("p", { class: "facts" }, game.critics == null ? "No score from critics" : make("span", { class: "score" }, `★ ${game.critics}`), game.critics == null ? "" : " from critics", game.users == null ? "" : `, ${game.users} from players`),
@@ -65,7 +77,7 @@ PAGES.game = async (query) => {
   const copies = game.copies.filter((copy) => copy.owned), other = game.copies.filter((copy) => !copy.owned);
   const line = (copy) => make("li", {}, make("div", {}, make("strong", {}, copy.title), make("small", {}, [copy.platform, copy.place && `from ${copy.place}`, copy.format === "N/A" ? "comes with another edition or collection" : copy.format.toLowerCase(),
     copy.japanese_audio && !copy.languages?.voice ? "Japanese voices" : "", copy.chinese ? "Chinese text or voices" : "", copy.received || !copy.owned ? "" : "not received yet", copy.broken ? "does not work" : ""].filter(Boolean).join(" · ")),
-    copyLanguages(copy.languages) ? make("small", {}, copyLanguages(copy.languages)) : null, copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
+    copyLanguages(copy.languages) ? make("small", {}, copyLanguages(copy.languages)) : null, sizeOf(copy.size) ? make("small", {}, `Size: ${[sizeOf(copy.size), copy.platform === "Steam" ? copy.size.note : ""].filter(Boolean).join(", ")}`) : null, copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
   const lists = game.lists.length ? make("p", { class: "tick-row" }, "In your lists: ", ...game.lists.map((list) => {
     const box = make("input", { type: "checkbox" });
     box.checked = list.inside;
@@ -89,6 +101,7 @@ PAGES.game = async (query) => {
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
   ...languageTable(game.entries),
+  ...sizeTable(game.entries),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
 };
