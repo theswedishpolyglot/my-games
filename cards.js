@@ -66,28 +66,76 @@ function languageTable(entries) {
   return lines.length ? [make("h3", {}, "Languages"), make("div", { class: "scroll" }, make("table", { class: "words" }, make("thead", {}, make("tr", {}, ...["", "Text", "Voices"].map((name) => make("th", { scope: "col" }, name)))), make("tbody", {}, ...lines)))] : [];
 }
 const GRADES = ["Platinum", "Gold", "Silver", "Bronze"], WRITTEN = { ja: "in Japanese", ko: "in Korean", zh: "in Chinese", ru: "in Russian" };
-async function trophyLists(key, place, late) {
+async function trophyLists(key, place, late, changed) {
   const answer = await read("trophy-lists.json", { key });
   if (late() || !answer?.lists?.length) return;
-  const amount = (n) => `${count(n)} ${n === 1 ? "trophy" : "trophies"}`;
-  const line = (one) => make("li", {}, make("div", {}, make("span", { class: "title" }, make("span", { class: `cup g${one.grade}`, title: GRADES[one.grade] }), one.name), make("small", {}, one.detail)), make("span", { class: "facts" }, [one.got ? "Earned" : { sure: "Unattainable", probably: "Probably unattainable" }[one.gone], one.hidden ? "Hidden" : ""].filter(Boolean).join(" · ")));
-  const cups = (some) => make("span", { class: "cups" }, ...GRADES.map((name, grade) => { const n = some.filter((one) => one.grade === grade).length; return n ? make("span", { class: `cup g${grade}`, title: `${n} ${name.toLowerCase()}` }, count(n)) : null; }));
-  const lost = (one) => one.gone && !one.got, reports = (list) => { const n = list.groups.flatMap((group) => group.trophies).filter(lost).length; return list.state === "unclear" ? "Whether any can no longer be earned is not known." : n ? `${amount(n)} can no longer be earned. ${list.note.replace(/([^.!?)])$/, "$1.")}` : list.state === "none" ? "None were reported as unattainable." : ""; };
-  const inside = (list) => [make("p", { class: "hint" }, reports(list)), ...(list.groups.length ? list.groups.flatMap(({ name, base, trophies }) => [list.groups.length > 1 ? make("h4", {}, base ? "The game itself" : `DLC: ${name}`, ` (${trophies.length})`) : null, make("ul", { class: "lines" }, ...trophies.map(line))]) : [make("p", { class: "facts" }, "Only the number of trophies is known yet, not which ones.")]),
+  const amount = (n) => `${count(n)} ${n === 1 ? "trophy" : "trophies"}`, wrong = make("p", { class: "problem", role: "status" });
+  const lost = (one) => one.gone && !one.got, online = (one) => "online" in one.types && !one.got, some = (which) => answer.lists.some((list) => list.groups.some((group) => group.trophies.some(which)));
+  const tick = (words, title = "") => { const box = make("input", { type: "checkbox" }); return [box, make("label", { class: "tick", title }, box, words)]; };
+  const [hide, hiding] = tick("Hide unattainable"), [off, offing] = tick("Hide online"), [easy, easing] = tick("Most common first"), [fix, fixing] = tick("Correct the types"), type = make("select", {}), body = make("div", {}), opened = new Set();
+  fill(type, typeOptions);
+  let fresh = [];
+  for (const list of answer.lists) list.mine = new Set(list.goals);
+  const pick = async (list, trophies, want) => {
+    const said = await send("goals", { key, list: list.ids[0], trophies, want });
+    wrong.textContent = said.problem ?? "";
+    if (said.problem) return;
+    for (const one of trophies) want ? list.mine.add(one) : list.mine.delete(one);
+    for (const one of fresh) one();
+    changed?.();
+  };
+  const facts = (one) => [one.got ? "Earned" : { sure: "Unattainable", probably: "Probably unattainable" }[one.gone], one.hidden ? "Hidden" : "", typeText(one.types), one.share == null ? "" : `${one.share} % of players have it`].filter(Boolean).join(" · ");
+  const line = (list, one) => {
+    const words = make("small", {}, facts(one)), about = make("div", {}, make("span", { class: "title" }, make("span", { class: `cup g${one.grade}`, title: GRADES[one.grade] }), one.name), make("small", {}, one.detail), words);
+    if (fix.checked) {
+      const boxes = make("div", { class: "tick-row" }), say = async (types) => { const said = await send("trophy-types", { key, list: list.ids[0], trophy: one.id, types }); wrong.textContent = said.problem ?? ""; if (!said.problem) { one.types = said.types; one.corrected = types != null; } words.textContent = facts(one); show(); };
+      const show = () => { boxes.replaceChildren(...typeBoxes(Object.keys(one.types)), one.corrected ? button("Back to the guess", () => say(null)) : ""); };
+      boxes.addEventListener("change", () => say([...boxes.querySelectorAll("input:checked")].map((box) => box.value)));
+      show();
+      about.append(boxes);
+      return make("li", {}, about);
+    }
+    const press = button("", () => pick(list, [one.id], !list.mine.has(one.id))), show = () => { const mine = list.mine.has(one.id); press.textContent = mine ? "On my list" : "Add to my list"; press.setAttribute("aria-pressed", mine); press.setAttribute("aria-label", `${one.name}: ${press.textContent.toLowerCase()}`); };
+    fresh.push(show);
+    show();
+    return make("li", {}, about, make("span", { class: "tools" }, press));
+  };
+  const cups = (all) => make("span", { class: "cups" }, ...GRADES.map((name, grade) => { const n = all.filter((one) => one.grade === grade).length; return n ? make("span", { class: `cup g${grade}`, title: `${n} ${name.toLowerCase()}` }, count(n)) : null; }));
+  const every = (list) => list.groups.flatMap((group) => group.trophies);
+  const reports = (list) => { const n = every(list).filter(lost).length; return list.state === "unclear" ? "Whether any can no longer be earned is not known." : n ? `${amount(n)} can no longer be earned. ${list.note.replace(/([^.!?)])$/, "$1.")}` : list.state === "none" ? "None were reported as unattainable." : ""; };
+  const presses = (list) => {
+    const row = make("p", { class: "tools-row" }), able = every(list).filter((one) => !lost(one)), story = able.filter((one) => "story" in one.types);
+    const show = () => {
+      const left = (all) => all.filter((one) => !list.mine.has(one.id)).map((one) => one.id), add = (words, all) => (left(all).length ? button(words, () => pick(list, left(all), true)) : null), mine = every(list).filter((one) => list.mine.has(one.id)).map((one) => one.id);
+      row.replaceChildren(...[add(`Add the story trophies (${count(story.length)})`, story), type.value === "story" ? null : add(`Add all${type.value || hide.checked || off.checked ? " shown here" : ""} (${count(able.length)})`, able), mine.length ? button(`Take ${mine.length === every(list).length ? "all" : count(mine.length)} off`, () => pick(list, mine, false)) : null].filter(Boolean));
+    };
+    fresh.push(show);
+    show();
+    return row;
+  };
+  const inside = (list) => [make("p", { class: "hint" }, reports(list)), ...(list.groups.length ? [fix.checked ? null : presses(list), ...list.groups.flatMap(({ name, base, trophies }) => [list.several ? make("h4", {}, base ? "The game itself" : `DLC: ${name}`, ` (${trophies.length})`) : null, make("ul", { class: "lines" }, ...trophies.map((one) => line(list, one)))])] : [make("p", { class: "facts" }, list.none ? "None of its trophies pass the filters." : "Only the number of trophies is known yet, not which ones.")]),
     make("p", { class: "hint" }, `Trophy list ${list.ids.join(", ")}`)].filter(Boolean);
-  const several = answer.lists.length > 1 && new Set(answer.lists.map((list) => list.platforms.join())).size < answer.lists.length;
-  const hide = make("input", { type: "checkbox" }), body = make("div", {}), some = answer.lists.some((list) => list.groups.some((group) => group.trophies.some(lost)));
-  const shown = () => answer.lists.map((list) => { if (!hide.checked) return list; const groups = list.groups.map((group) => ({ ...group, trophies: group.trophies.filter((one) => !lost(one)) })).filter((group) => group.trophies.length); return { ...list, groups, away: list.groups.flatMap((group) => group.trophies).filter(lost).length }; });
-  const draw = () => body.replaceChildren(make("ol", { class: "games" }, ...shown().map((list) => {
-    const all = list.groups.flatMap((group) => group.trophies), dlc = list.groups.filter((group) => !group.base).reduce((n, group) => n + group.trophies.length, 0);
-    const facts = [list.platforms.map((one) => PLATFORMS[one] ?? one).join(", "), amount(list.total - (list.away ?? 0)), dlc && dlc < list.total ? `${count(dlc)} of them from DLC` : "", list.away ? `${count(list.away)} unattainable left out` : all.some(lost) ? `${count(all.filter(lost).length)} unattainable` : "", WRITTEN[list.language] ?? ""].filter(Boolean).join(" · ");
-    const item = make("details", {}, make("summary", {}, make("span", { class: "title" }, list.title), cups(all), make("span", { class: "facts" }, facts)));
-    item.addEventListener("toggle", () => { if (item.open && item.children.length === 1) item.append(make("div", { class: "more" }, ...inside(list))); });
+  const countries = answer.lists.length > 1 && new Set(answer.lists.map((list) => list.platforms.join())).size < answer.lists.length;
+  const kept = (one) => !(hide.checked && lost(one)) && !(off.checked && online(one)) && ofType(one, type.value);
+  const shown = () => answer.lists.map((list) => {
+    const groups = list.groups.map((group) => ({ ...group, trophies: group.trophies.filter(kept).sort((a, b) => (easy.checked ? (b.share ?? -1) - (a.share ?? -1) : 0)) })).filter((group) => group.trophies.length);
+    return { ...list, groups, several: list.groups.length > 1, none: list.groups.length > 0, away: every(list).filter((one) => !kept(one)).length };
+  });
+  const draw = () => { fresh = []; body.replaceChildren(make("ol", { class: "games" }, ...shown().map((list, n) => {
+    const all = every(list), dlc = list.groups.filter((group) => !group.base).reduce((sum, group) => sum + group.trophies.length, 0), needs = all.filter(online).length;
+    const words = [list.platforms.map((one) => PLATFORMS[one] ?? one).join(", "), amount(list.total - list.away), dlc && dlc < all.length ? `${count(dlc)} of them from DLC` : "", list.away ? `${count(list.away)} left out` : "", all.some(lost) ? `${count(all.filter(lost).length)} unattainable` : "", needs ? `${count(needs)} online` : "", WRITTEN[list.language] ?? ""].filter(Boolean).join(" · ");
+    const item = make("details", {}, make("summary", {}, make("span", { class: "title" }, list.title), cups(all), make("span", { class: "facts" }, words)));
+    const fillIn = () => { if (item.open && item.children.length === 1) item.append(make("div", { class: "more" }, ...inside(list))); };
+    item.addEventListener("toggle", () => { item.open ? opened.add(n) : opened.delete(n); fillIn(); });
+    if (opened.has(n)) { item.open = true; fillIn(); }
     return make("li", {}, item);
-  })), several ? make("p", { class: "hint" }, "A game can have several trophy lists on one platform, mostly for different countries.") : "");
-  hide.addEventListener("change", draw);
-  place.replaceChildren(...[make("h3", {}, "Every trophy"), some ? make("p", {}, make("label", { class: "tick" }, hide, "Hide unattainable")) : null, some ? make("p", { class: "hint" }, "Those you earned stay, as far as it is known which ones you have. Reported by players in the PSNP+ list.") : null, body].filter(Boolean));
+  })), countries ? make("p", { class: "hint" }, "A game can have several trophy lists on one platform, mostly for different countries.") : ""); };
+  for (const one of [hide, off, easy, fix, type]) one.addEventListener("change", draw);
+  const named = some(() => true);
+  place.replaceChildren(...[make("h3", {}, "Every trophy"), named ? make("div", { class: "tick-row" }, make("label", { class: "tick" }, "Type ", type), some(lost) ? hiding : null, some(online) ? offing : null, some((one) => one.share != null) ? easing : null, fixing) : null,
+    named ? make("p", { class: "hint" }, "The types are guessed from the names and descriptions. What you correct is kept.", some(lost) ? " Unattainable ones were reported by players in the PSNP+ list." : "", some(lost) || some(online) ? " What you earned stays when you hide them, as far as that is known." : "") : null, wrong, body].filter(Boolean));
   draw();
+  return { again: (goals) => { for (const list of answer.lists) list.mine = new Set(goals.filter((one) => list.ids.includes(one.list)).map((one) => one.id)); for (const one of fresh) one(); } };
 }
 PAGES.game = async (query) => {
   const late = asking(), key = query.get("key"), game = await read("game.json", { key });
@@ -113,7 +161,7 @@ PAGES.game = async (query) => {
     make("td", {}, entry.owned ? make("span", { class: "read" }, "✓") : ""))));
   const played = game.entries.filter((entry) => entry.emulator).map(({ title, platform, emulator: one }) => make("li", {}, make("div", {}, make("strong", {}, `${PLATFORMS[platform] ?? platform}: ${one.name}`), make("small", {}, title), one.note ? make("small", {}, one.note) : null),
     make("span", { class: { Playable: "read", Partly: "tried", "Not playable": "gap" }[one.works] ?? "facts" }, one.works === "No report" ? "No report" : one.status, one.japan && one.japan !== one.status ? `, Japanese copy: ${one.japan}` : one.japan ? ", also the Japanese copy" : "", make("small", {}, `checked ${one.checked}`))));
-  const every = make("div", {});
+  const every = make("div", {}), mine = make("div", {});
   page.replaceChildren(make("p", {}, make("a", { href: "#", class: "back" }, "← Back")), make("div", { id: "game-head" }, make("div", {}, cover(game), ...(covers ? [make("p", { class: "facts" }, "Covers: libretro and IGDB.com")] : [])), make("div", {},
     make("h2", {}, game.title), game.japanese_title ? make("p", { class: "facts", lang: "ja" }, game.japanese_title) : null, make("p", { class: "facts" }, facts), mark(game),
     game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
@@ -125,10 +173,14 @@ PAGES.game = async (query) => {
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
+  mine,
   every,
   ...languageTable(game.entries),
   ...sizeTable(game.entries),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
-  trophyLists(key, every, late);
+  let every_one;
+  const follow = async () => { const now = await read("goals.json", { key }); every_one?.again((now.games?.[0]?.trophies ?? []).filter((one) => one.list)); };
+  MyList.show(key, mine, late, follow);
+  every_one = await trophyLists(key, every, late, () => MyList.show(key, mine, late, follow));
 };

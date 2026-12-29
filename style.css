@@ -91,7 +91,8 @@ h2 { font: 600 28px/1.25 Georgia, serif; margin: 0; overflow-wrap: anywhere; }
 .choices.small [aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
 kbd { font: 600 13px "Segoe UI", system-ui, sans-serif; border: 1px solid currentcolor; border-radius: 4px; padding: 0 6px; opacity: .7; }
 .add { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 0 16px; }
-.add > summary { padding: 12px 0; font-weight: 600; }
+.add > summary { padding: 12px 0; font-weight: 600; list-style: none; }
+.add > summary::-webkit-details-marker { display: none; }
 .add > summary::before { content: "▸ "; color: var(--soft); }
 .add[open] > summary::before { content: "▾ "; }
 .tick { display: flex; gap: 6px; align-items: center; padding: 8px 0; }
@@ -253,6 +254,13 @@ section h4 { font: 600 16px/1.3 Georgia, serif; margin: 22px 0 10px; }
 .percent progress { width: 90px; }
 #trophy-body .lines li > .facts { text-align: right; flex: 0 1 45%; }
 #trophy-body .more .lines { margin-top: 8px; }
+.lines .tools { display: flex; gap: 6px; flex: none; }
+.lines button { white-space: nowrap; }
+#game-one .more .tools-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.lines .done { align-items: start; padding: 0; } .lines .done input { margin-top: 2px; flex: none; }
+.lines .cup { margin-right: 0; }
+.own .tick-row { margin: 8px 0; }
+#game-one .add { margin: 10px 0 6px; }
 @media (max-width: 640px) {
   #trophy-body .games summary { grid-template-columns: minmax(0, 1fr); }
   #trophy-body .percent { grid-column: 1; justify-content: flex-start; }
