@@ -65,6 +65,30 @@ function languageTable(entries) {
   });
   return lines.length ? [make("h3", {}, "Languages"), make("div", { class: "scroll" }, make("table", { class: "words" }, make("thead", {}, make("tr", {}, ...["", "Text", "Voices"].map((name) => make("th", { scope: "col" }, name)))), make("tbody", {}, ...lines)))] : [];
 }
+const GRADES = ["Platinum", "Gold", "Silver", "Bronze"], WRITTEN = { ja: "in Japanese", ko: "in Korean", zh: "in Chinese", ru: "in Russian" };
+async function trophyLists(key, place, late) {
+  const answer = await read("trophy-lists.json", { key });
+  if (late() || !answer?.lists?.length) return;
+  const amount = (n) => `${count(n)} ${n === 1 ? "trophy" : "trophies"}`;
+  const line = (one) => make("li", {}, make("div", {}, make("span", { class: "title" }, make("span", { class: `cup g${one.grade}`, title: GRADES[one.grade] }), one.name), make("small", {}, one.detail)), make("span", { class: "facts" }, [one.got ? "Earned" : { sure: "Unattainable", probably: "Probably unattainable" }[one.gone], one.hidden ? "Hidden" : ""].filter(Boolean).join(" · ")));
+  const cups = (some) => make("span", { class: "cups" }, ...GRADES.map((name, grade) => { const n = some.filter((one) => one.grade === grade).length; return n ? make("span", { class: `cup g${grade}`, title: `${n} ${name.toLowerCase()}` }, count(n)) : null; }));
+  const lost = (one) => one.gone && !one.got, reports = (list) => { const n = list.groups.flatMap((group) => group.trophies).filter(lost).length; return list.state === "unclear" ? "Whether any can no longer be earned is not known." : n ? `${amount(n)} can no longer be earned. ${list.note.replace(/([^.!?)])$/, "$1.")}` : list.state === "none" ? "None were reported as unattainable." : ""; };
+  const inside = (list) => [make("p", { class: "hint" }, reports(list)), ...(list.groups.length ? list.groups.flatMap(({ name, base, trophies }) => [list.groups.length > 1 ? make("h4", {}, base ? "The game itself" : `DLC: ${name}`, ` (${trophies.length})`) : null, make("ul", { class: "lines" }, ...trophies.map(line))]) : [make("p", { class: "facts" }, "Only the number of trophies is known yet, not which ones.")]),
+    make("p", { class: "hint" }, `Trophy list ${list.ids.join(", ")}`)].filter(Boolean);
+  const several = answer.lists.length > 1 && new Set(answer.lists.map((list) => list.platforms.join())).size < answer.lists.length;
+  const hide = make("input", { type: "checkbox" }), body = make("div", {}), some = answer.lists.some((list) => list.groups.some((group) => group.trophies.some(lost)));
+  const shown = () => answer.lists.map((list) => { if (!hide.checked) return list; const groups = list.groups.map((group) => ({ ...group, trophies: group.trophies.filter((one) => !lost(one)) })).filter((group) => group.trophies.length); return { ...list, groups, away: list.groups.flatMap((group) => group.trophies).filter(lost).length }; });
+  const draw = () => body.replaceChildren(make("ol", { class: "games" }, ...shown().map((list) => {
+    const all = list.groups.flatMap((group) => group.trophies), dlc = list.groups.filter((group) => !group.base).reduce((n, group) => n + group.trophies.length, 0);
+    const facts = [list.platforms.map((one) => PLATFORMS[one] ?? one).join(", "), amount(list.total - (list.away ?? 0)), dlc && dlc < list.total ? `${count(dlc)} of them from DLC` : "", list.away ? `${count(list.away)} unattainable left out` : all.some(lost) ? `${count(all.filter(lost).length)} unattainable` : "", WRITTEN[list.language] ?? ""].filter(Boolean).join(" · ");
+    const item = make("details", {}, make("summary", {}, make("span", { class: "title" }, list.title), cups(all), make("span", { class: "facts" }, facts)));
+    item.addEventListener("toggle", () => { if (item.open && item.children.length === 1) item.append(make("div", { class: "more" }, ...inside(list))); });
+    return make("li", {}, item);
+  })), several ? make("p", { class: "hint" }, "A game can have several trophy lists on one platform, mostly for different countries.") : "");
+  hide.addEventListener("change", draw);
+  place.replaceChildren(...[make("h3", {}, "Every trophy"), some ? make("p", {}, make("label", { class: "tick" }, hide, "Hide unattainable")) : null, some ? make("p", { class: "hint" }, "Those you earned stay, as far as it is known which ones you have. Reported by players in the PSNP+ list.") : null, body].filter(Boolean));
+  draw();
+}
 PAGES.game = async (query) => {
   const late = asking(), key = query.get("key"), game = await read("game.json", { key });
   if (late()) return;
@@ -89,6 +113,7 @@ PAGES.game = async (query) => {
     make("td", {}, entry.owned ? make("span", { class: "read" }, "✓") : ""))));
   const played = game.entries.filter((entry) => entry.emulator).map(({ title, platform, emulator: one }) => make("li", {}, make("div", {}, make("strong", {}, `${PLATFORMS[platform] ?? platform}: ${one.name}`), make("small", {}, title), one.note ? make("small", {}, one.note) : null),
     make("span", { class: { Playable: "read", Partly: "tried", "Not playable": "gap" }[one.works] ?? "facts" }, one.works === "No report" ? "No report" : one.status, one.japan && one.japan !== one.status ? `, Japanese copy: ${one.japan}` : one.japan ? ", also the Japanese copy" : "", make("small", {}, `checked ${one.checked}`))));
+  const every = make("div", {});
   page.replaceChildren(make("p", {}, make("a", { href: "#", class: "back" }, "← Back")), make("div", { id: "game-head" }, make("div", {}, cover(game), ...(covers ? [make("p", { class: "facts" }, "Covers: libretro and IGDB.com")] : [])), make("div", {},
     make("h2", {}, game.title), game.japanese_title ? make("p", { class: "facts", lang: "ja" }, game.japanese_title) : null, make("p", { class: "facts" }, facts), mark(game),
     game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
@@ -100,8 +125,10 @@ PAGES.game = async (query) => {
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
+  every,
   ...languageTable(game.entries),
   ...sizeTable(game.entries),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
+  trophyLists(key, every, late);
 };

@@ -8,23 +8,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=a6ed0d77">
-<link rel="stylesheet" href="shell.css?v=a6ed0d77">
-<script src="marks.js?v=a6ed0d77"></script>
-<script src="finding.js?v=a6ed0d77"></script>
-<script src="shell.js?v=a6ed0d77"></script>
-<script src="app.js?v=a6ed0d77" defer></script>
-<script src="menu.js?v=a6ed0d77" defer></script>
-<script src="cards.js?v=a6ed0d77" defer></script>
-<script src="shelf.js?v=a6ed0d77" defer></script>
-<script src="sets.js?v=a6ed0d77" defer></script>
-<script src="next.js?v=a6ed0d77" defer></script>
-<script src="lists.js?v=a6ed0d77" defer></script>
-<script src="history.js?v=a6ed0d77" defer></script>
-<script src="review.js?v=a6ed0d77" defer></script>
-<script src="catalogue.js?v=a6ed0d77" defer></script>
-<script src="tabletop.js?v=a6ed0d77" defer></script>
-<script src="achievements.js?v=a6ed0d77" defer></script>
+<link rel="stylesheet" href="style.css?v=9c6e4bb0">
+<link rel="stylesheet" href="shell.css?v=9c6e4bb0">
+<script src="marks.js?v=9c6e4bb0"></script>
+<script src="finding.js?v=9c6e4bb0"></script>
+<script src="shell.js?v=9c6e4bb0"></script>
+<script src="app.js?v=9c6e4bb0" defer></script>
+<script src="menu.js?v=9c6e4bb0" defer></script>
+<script src="cards.js?v=9c6e4bb0" defer></script>
+<script src="shelf.js?v=9c6e4bb0" defer></script>
+<script src="sets.js?v=9c6e4bb0" defer></script>
+<script src="next.js?v=9c6e4bb0" defer></script>
+<script src="lists.js?v=9c6e4bb0" defer></script>
+<script src="history.js?v=9c6e4bb0" defer></script>
+<script src="review.js?v=9c6e4bb0" defer></script>
+<script src="catalogue.js?v=9c6e4bb0" defer></script>
+<script src="tabletop.js?v=9c6e4bb0" defer></script>
+<script src="achievements.js?v=9c6e4bb0" defer></script>
 </head>
 <body>
 <header>
@@ -204,6 +204,7 @@
       <label data-for="trophies">Show <select name="got"><option value="">Earned</option><option value="no">Not earned yet</option></select></label>
       <label data-for="games">Sort by <select name="sort"><option value="">Last played</option><option value="percent">Closest to 100 %</option><option value="many">Most trophies</option><option value="title">Title</option></select></label>
       <label data-for="games trophies">Game or trophy <input name="q" autocomplete="off"></label>
+      <label class="tick" title="Trophies that can no longer be earned, except those you have"><input type="checkbox" name="hide" value="1"> Hide unattainable</label>
       <button type="reset">Clear</button>
     </div></form>
     <div id="trophy-body"></div>
