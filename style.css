@@ -223,3 +223,8 @@ section h3 + .hint { margin-top: -4px; }
   #game-head, #review-card { grid-template-columns: 96px minmax(0, 1fr); gap: 0 14px; }
   #review-marks button { flex: 1 1 40%; }
 }
+
+.under { display: grid; gap: 4px; justify-items: start; font-size: 0.85rem; }
+.tag { border: 1px solid var(--line, #ccc); border-radius: 4px; padding: 0 5px; }
+.dlc ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+#set-one h3 .facts, #company-one h3 .facts { font-weight: normal; font-size: 0.9rem; }

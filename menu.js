@@ -20,9 +20,11 @@ const Menu = {};
     fill(select, [["", "All"], ...some.map((one) => [one, PLATFORMS[one] ?? one])], some.includes(value) ? value : "");
     select.parentElement.hidden = some.length < 2;
   };
+  Menu.platformsOf = (group) => PLATFORM[group] ?? Object.values(PLATFORM).flat();
   function placeOf(hash) {
     const { page, query } = read(hash), platform = query.get("platform") ?? "", group = page === "catalogue" ? Menu.groupOf(platform) || "playstation" : query.get("in");
     const isSet = SETS.some(([name]) => name === page);
+    if (query.has("one") && group in GROUPS) return { tab: group, side: "browse", view: VIEWS.browse.find(([name]) => name === (page !== "company" ? page : query.get("part") === "publishers" ? "publishers" : "developers")), platform, inside: true };
     if (!(group in GROUPS) || query.has("one")) return isSet || page === "company" ? { tab: "franchises", side: "", view: query.has("one") ? null : SETS.find(([name]) => name === page), platform } : { tab: page === "game" || page === "shelf" ? "" : page || "search" };
     const fits = ([name, more]) => name === page && ["scope", "show"].every((field) => field in more ? query.get(field) === more[field] : field !== "scope" || !["played", "discover"].includes(query.get(field)));
     for (const exact of [true, false]) for (const [side, some] of Object.entries(VIEWS)) {
@@ -41,8 +43,8 @@ const Menu = {};
     return `#${page}?${query}`;
   }
   Menu.show = (hash) => {
-    const { tab, side, view, platform } = placeOf(hash);
-    if (side) {
+    const { tab, side, view, platform, inside } = placeOf(hash);
+    if (side && !inside) {
       last[tab] = last[`${tab} ${side}`] = hash;
       try { sessionStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* as above */ }
     }
