@@ -172,7 +172,7 @@ PAGES.game = async (query) => {
   ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
-  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
+  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), ...[["RPCS3", "https://rpcs3.net/compatibility"], ["PPSSPP", "https://report.ppsspp.org/games"]].filter(([name]) => game.entries.some((entry) => entry.emulator?.name === name)).map(([name, href]) => make("p", { class: "hint" }, `${name}'s words are from `, make("a", { href, target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game."))] : []),
   mine,
   every,
   ...languageTable(game.entries),
