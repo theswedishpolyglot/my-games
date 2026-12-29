@@ -41,7 +41,7 @@ const Trophies = {
 if (typeof document !== "undefined") {
   const NAMES = ["Platinum", "Gold", "Silver", "Bronze"], VIEWS = [["", "Overview"], ["games", "Games"], ["trophies", "Trophies"], ["mine", "My lists"], ["steam", "Steam"]], FIELDS = ["source", "platform", "progress", "grade", "got", "order", "sort", "q", "hide", "online", "type"];
   const opened = new Set(), filters = $("#trophy-filters"), body = $("#trophy-body"), more = $("#trophy-more");
-  let all = null, mine = null, view = "", most = STEP, waiting = 0;
+  let all = null, mine, view = "", most = STEP, waiting = 0;
   const local = (at) => (at ? new Date(`${at.replace(" ", "T")}Z`) : null);
   const day = (at) => local(at)?.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) ?? "Day not known";
   const hour = (at) => { const when = local(at); return when ? `${day(at)}, ${when.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false })}` : "Day not known"; };
@@ -136,7 +136,7 @@ if (typeof document !== "undefined") {
         make("ul", { class: "lines" }, ...[...game.trophies].sort((a, b) => b.got - a.got || b.at.localeCompare(a.at)).map((one) => trophyLine(one, [one.got ? hour(one.at) : "Not earned", rare(one)].filter(Boolean).join(" · "))))]))), ...parts];
   }
   function lists() {
-    if (!mine) return [];
+    if (!mine) return mine === null ? [make("p", { class: "hint" }, "Your lists come here after the program was open on the laptop.")] : [];
     const every = mine.games.flatMap((game) => game.trophies), sum = MyList.sum(every), still = all.rpcs3 == null, again = async () => { mine = await read("goals.json"); draw(); };
     if (mine.problem) return [make("p", { class: "problem" }, mine.problem)];
     if (!every.length) return [make("p", {}, "You have no lists yet."), make("p", { class: "hint" }, "Open the page of a game", still ? " on the laptop" : "", ". Under \"My trophy list\" you pick the trophies you want, or write your own, also for games without trophies. Only those count here.")];
