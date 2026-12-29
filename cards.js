@@ -180,7 +180,7 @@ PAGES.game = async (query) => {
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
   let every_one;
-  const follow = async () => { const now = await read("goals.json", { key }); every_one?.again((now.games?.[0]?.trophies ?? []).filter((one) => one.list)); };
+  const follow = async () => { const now = await read("goals.json", { key }); every_one?.again((now?.games?.[0]?.trophies ?? []).filter((one) => one.list)); };
   MyList.show(key, mine, late, follow);
   every_one = await trophyLists(key, every, late, () => MyList.show(key, mine, late, follow));
 };

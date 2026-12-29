@@ -50,7 +50,7 @@ const MyList = {
   },
   async show(key, place, late, changed) {
     const answer = await read("goals.json", { key });
-    if (late() || answer.problem || answer.key !== key) return;
+    if (late() || answer?.key !== key) return;
     const game = answer.games[0] ?? { work: key, trophies: [] }, again = () => { MyList.show(key, place, late, changed); changed?.(); }, wrong = make("p", { class: "problem", role: "status" }), sum = MyList.sum(game.trophies), open = place.querySelector("details")?.open;
     const form = MyList.form(game.trophies.filter((one) => !one.list), null, async (trophy) => { const said = await send("own-trophy", { key, trophy }); if (said.problem) wrong.textContent = said.problem; else again(); });
     const add = make("details", { class: "add", ...(open ? { open: "" } : {}) }, make("summary", {}, "Write a trophy of your own"), make("div", { class: "inside" }, form, wrong));
