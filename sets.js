@@ -73,7 +73,7 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
   });
   $("#set-more").addEventListener("click", () => { shown += STEP; draw(); });
   const WHICH = { "": ["Everything", () => true], missing: ["Missing", (game) => game.missing], have: ["What I have", (game) => game.owned], left: ["Mine, not completed", (game) => game.owned && !isDone(game)], done: ["Completed", isDone] };
-  let which = "", looked = "", family = "", platform = "";
+  let which = "", apart = true, looked = "", family = "", platform = "";
   function fromStart(at, query) {
     family = query.get("in") in GROUPS ? query.get("in") : "";
     platform = query.get("platform") ?? "";
@@ -99,6 +99,10 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
     const present = new Set([...main, ...f.extras].flatMap((game) => game.platforms)), groups = Object.keys(GROUPS).filter((name) => Menu.platformsOf(name).some((one) => present.has(one)));
     const parts = Object.entries(Object.groupBy(main, (game) => (game.type === "collection" ? "collections" : game.part ?? "main"))).sort(([a], [b]) => Object.keys(PARTS).indexOf(a) - Object.keys(PARTS).indexOf(b));
     const series = (f.series ?? []).map((one) => ({ ...one, games: one.games.map((key) => inside.get(key)).filter(Boolean) })).filter((one) => one.games.length > 1 && (f.series.length > 1 || one.games.length < main.length));
+    const inSeries = new Set(series.flatMap((one) => one.games.map((game) => game.key))), box = make("input", { type: "checkbox" });
+    const leaveOut = make("label", { class: "tick" }, box, "Exclude titles in series");
+    box.addEventListener("change", () => { apart = box.checked; fillIn(); });
+    const cards = (some) => make("ul", { class: "cards" }, ...some.map((one) => tile(counted(one), linkTo("series", one.key, { in: family, platform }), family)));
     const choose = () => {
       fill(show, Object.entries(WHICH).map(([key, [name]]) => [key, name]), which);
       fill(families, [["", "All"], ...groups.map((name) => [name, GROUPS[name]])], family);
@@ -119,13 +123,16 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
       return [make(level, {}, name, numbers(every)), list, next];
     };
     const fillIn = () => {
-      const found = parts.map(([part, some]) => [part === "main" && !f.perhaps ? "Games" : PARTS[part], some.filter(isShown), all ? some : some.filter(hereToo)]).filter(([, some]) => some.length);
-      const lone = (under.get("") ?? []).filter(fits), those = series.filter((one) => one.games.some(isShown));
+      const editing = one.classList.contains("editing"), those = series.filter((one) => one.games.some(isShown)), listed = (game) => editing || !apart || !those.length || !inSeries.has(game.key);
+      box.checked = apart;
+      const found = parts.map(([part, some]) => [part, some.filter(listed)]).map(([part, some]) => [part === "main" && !f.perhaps ? "Games" : PARTS[part], some.filter(isShown), all ? some : some.filter(hereToo)]).filter(([, some]) => some.length);
+      const lone = (under.get("") ?? []).filter(fits), beside = those.filter((one) => one.part === "spin-offs"), first = those.filter((one) => one.part !== "spin-offs");
       if (lone.length) found.push(["DLC for other games", lone, lone]);
       const alone = found.length === 1 && found[0][0] === PARTS.main;
-      body.replaceChildren(...(those.length ? [make("h3", {}, "Series"), make("ul", { class: "cards" }, ...those.map((one) => tile(counted(one), linkTo("series", one.key, { in: family, platform }), family)))] : []),
-        ...(alone ? section("h3", "Titles", ...found[0].slice(1)) : [f.series && found.length ? make("h3", {}, "Titles") : null, ...found.flatMap(([name, some, every]) => section(f.series ? "h4" : "h3", name, some, every))].filter(Boolean)));
-      if (!found.length) body.replaceChildren(make("p", {}, "Nothing here with these choices."));
+      const titles = alone ? section("h3", "Titles", ...found[0].slice(1)) : [f.series && (found.length || those.length) ? make("h3", {}, "Titles") : null, ...found.flatMap(([name, some, every]) => section(f.series ? "h4" : "h3", name, some, every))].filter(Boolean);
+      if (those.length && !editing) titles.splice(1, 0, leaveOut, ...(found.length ? [] : [make("p", { class: "facts" }, "All titles are in the series above.")]));
+      body.replaceChildren(...(those.length ? [make("h3", {}, "Series"), ...(beside.length ? [["Main", first], ["Spin-offs", beside]].filter(([, some]) => some.length).flatMap(([name, some]) => [make("h4", {}, name), cards(some)]) : [cards(first)])] : []), ...titles);
+      if (!found.length && !those.length) body.replaceChildren(make("p", {}, "Nothing here with these choices."));
       again(sum(main.filter(hereToo), f.extras.filter(hereToo)));
     };
     const filters = make("div", { class: "row" }, make("label", {}, "Show ", show), make("label", {}, "Family ", families), make("label", {}, "Platform ", at));
@@ -139,6 +146,7 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
       choose();
       fillIn();
     });
+    f.again = fillIn;
     if (!all) choose();
     fillIn();
     return all ? [body] : [filters, body];
@@ -165,7 +173,7 @@ const SOURCES = () => make("p", { class: "hint" }, "Developers, publishers and s
     const out = f.perhaps.filter((game) => game.corrected === "out"), perhaps = f.perhaps.filter((game) => game.corrected !== "out");
     const box = make("input", { type: "checkbox" });
     box.checked = editing;
-    const show = () => one.classList.toggle("editing", box.checked);
+    const show = () => { one.classList.toggle("editing", box.checked); f.again(); };
     box.addEventListener("change", show);
     const line = (game, text, said, more = "") => make("li", {}, `${game.title}${game.year ? ` (${game.year})` : ""}${more}`, button(text, () => change(game, said)));
     one.replaceChildren(...[make("p", {}, back(now, `← All ${KINDS[now][1]}`)), make("h2", {}, f.name), facts,
