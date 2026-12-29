@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
+<title>My games</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3ffd3ed0">
+<link rel="stylesheet" href="shell.css?v=3ffd3ed0">
+<script src="marks.js?v=3ffd3ed0"></script>
+<script src="finding.js?v=3ffd3ed0"></script>
+<script src="shell.js?v=3ffd3ed0"></script>
+<script src="app.js?v=3ffd3ed0" defer></script>
+<script src="menu.js?v=3ffd3ed0" defer></script>
+<script src="cards.js?v=3ffd3ed0" defer></script>
+<script src="shelf.js?v=3ffd3ed0" defer></script>
+<script src="franchises.js?v=3ffd3ed0" defer></script>
+<script src="next.js?v=3ffd3ed0" defer></script>
+<script src="lists.js?v=3ffd3ed0" defer></script>
+<script src="history.js?v=3ffd3ed0" defer></script>
+<script src="review.js?v=3ffd3ed0" defer></script>
+<script src="catalogue.js?v=3ffd3ed0" defer></script>
+</head>
+<body>
+<header>
+  <h1>My games</h1>
+  <button type="button" id="restart" title="Starts My games again, with the newest version">Restart</button>
+  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
+</header>
+<main>
+  <form id="phone-setup" hidden>
+    <p>Paste your GitHub access key once. It stays on this device.</p>
+    <label for="phone-key">Access key</label><input id="phone-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button>Open my games</button>
+    <p id="phone-bad" role="status"></p>
+  </form>
+  <p id="phone-renewed" role="status" hidden></p>
+  <p id="renewed" role="status" hidden></p>
+  <p id="status" role="status">Fetching your games. The first time takes a little while.</p>
+  <div id="menu" hidden><div id="menu-sides"></div><div id="menu-views" class="views"></div></div>
+  <div id="cover-offer" class="add" hidden><p><strong>Covers can be shown here.</strong> They come from the open collection of libretro, which then sees which covers are looked at, and nothing else about you. There are none for
+    PlayStation 5, Switch and PC, and few for PlayStation 4.</p><p><button type="button" id="cover-yes">Show covers</button> <button type="button" id="cover-no">Not now</button></p></div>
+
+  <section id="search" hidden>
+    <p class="hint">Every copy in your sheet, on all platforms, one line for each.</p>
+    <form id="filters">
+      <input type="search" name="q" placeholder="Title, series, genre or comment" aria-label="Search" autocomplete="off">
+      <div class="row">
+        <label>Platform <select name="platform"></select></label>
+        <label>Owned <select name="owned"></select></label>
+        <label>Status <select name="status"></select></label>
+        <label>Genre <select name="genre"></select></label>
+        <label>Subgenre <select name="subgenre"></select></label>
+        <label>View <select name="view"></select></label>
+        <label>Type <select name="type"></select></label>
+        <label>Format <select name="format"></select></label>
+        <label>Region <select name="region"></select></label>
+        <label>Eagerness <select name="intent"></select></label>
+        <label>Longest (hours) <input type="number" name="hours" min="0" step="any"></label>
+        <label>Sort by <select name="sort">
+          <option value="title">Title</option><option value="intent">Eagerness</option><option value="critics">Critic score</option>
+          <option value="users">User score</option><option value="hours">Shortest</option><option value="hours_all">Shortest to 100 %</option><option value="year">Newest</option><option value="year_old">Oldest</option>
+          <option value="rating">My rating</option><option value="completed_on">Last completed</option>
+          <option value="price">Highest price paid</option><option value="price_per_hour">Highest price per hour</option>
+          <option value="price_per_hour_low">Lowest price per hour</option>
+          <option value="minutes_per_trophy">Least time per trophy</option>
+        </select></label>
+        <button type="reset">Clear</button>
+      </div>
+    </form>
+    <p id="count" role="status"></p>
+    <ol id="results" class="games"></ol>
+    <button id="more" type="button" hidden>Show more</button>
+  </section>
+
+  <section id="shelf" hidden>
+    <form id="shelf-filters">
+      <input type="search" name="q" placeholder="Title in any language, or series" aria-label="Find a game" autocomplete="off">
+      <div class="row">
+        <label>Platform <select name="platform"></select></label>
+        <label data-for="discover">Show <select name="show"><option value="">Games you don't have</option><option value="new">Not in your sheet either</option><option value="listed">In your sheet, not owned</option><option value="elsewhere">You have it on something else</option><option value="want">On your wishlist</option><option value="positive">Positive under Review</option><option value="unsure">Unsure under Review</option><option value="no">Not for me, or negative</option><option value="all">Everything</option></select></label>
+        <label data-for="mine played">Completed <select name="status"></select></label>
+        <label data-for="played">Owned <select name="owned"></select></label>
+        <label>Genre <select name="genre"></select></label>
+        <label>Subgenre <select name="subgenre"></select></label>
+        <label>View <select name="view"></select></label>
+        <label>Type <select name="type"></select></label>
+        <label data-for="mine">Your copy is from <select name="copy"></select></label>
+        <label data-for="discover">Came out in <select name="region"></select></label>
+        <label id="shelf-chinese">Chinese version <select name="chinese"></select></label>
+        <label>Critics <select name="critics"><option value="">Any score</option><option value="90">90 or more</option><option value="85">85 or more</option><option value="80">80 or more</option><option value="75">75 or more</option><option value="70">70 or more</option></select></label>
+        <label>Longest (hours) <input name="hours" type="number" min="0" step="any" placeholder="any"></label>
+        <label>From year <input name="from" type="number" placeholder="any"></label>
+        <label>Until <input name="until" type="number" placeholder="any"></label>
+        <label>Sort by <select name="sort"><option value="suggested">Suggested for you</option><option value="title">Title</option><option value="last">Last completed</option><option value="critics">Critic score</option><option value="users">User score</option><option value="intent">Eagerness</option><option value="rating">My rating</option><option value="short">Shortest</option><option value="long">Longest</option><option value="year">Newest</option><option value="old">Oldest</option></select></label>
+        <button type="reset">Clear</button>
+      </div>
+    </form>
+    <p id="shelf-count" role="status"></p>
+    <p id="shelf-hint" class="hint"></p>
+    <ul id="shelf-cards" class="cards"></ul>
+    <ul id="shelf-finds" class="finds"></ul>
+    <button id="shelf-more" type="button" hidden>Show more</button>
+  </section>
+
+  <section id="platforms" hidden><ul id="platform-list"></ul><p class="hint">Games and collections, without expansions. A game counts once on a platform, with all its editions. Click a number to see the games.</p></section>
+
+  <section id="game" hidden><div id="game-one"></div></section>
+
+  <section id="next" hidden><div id="next-body"></div></section>
+
+  <section id="franchises" hidden>
+    <div id="franchise-all">
+      <form id="franchise-filters">
+        <input type="search" name="q" placeholder="Franchise or game" aria-label="Find a franchise" autocomplete="off">
+        <div class="row"><label>Show <select name="show"></select></label><label>Sort by <select name="sort"></select></label></div>
+      </form>
+      <p id="franchise-count" class="hint" role="status"></p>
+      <ul id="franchise-cards" class="cards"></ul>
+      <button id="franchise-more" type="button" hidden>Show more</button>
+    </div>
+    <div id="franchise-one" hidden></div>
+  </section>
+
+  <section id="gaps" hidden>
+    <p class="hint">Games that are missing from the series you have something of, the most complete series first. Versions, editions and remasters of a game count as one, and a game you own on any platform is not missing.</p>
+    <form id="gap-filters"><div class="row"><label>Franchise or game <input name="q" autocomplete="off"></label><label>Missing at most <select name="most"><option value="">Any number</option><option value="1">1 game</option><option value="3">3 games</option><option value="5">5 games</option></select></label></div></form>
+    <p id="gap-count" class="hint" role="status"></p>
+    <div id="gap-list"></div>
+    <button id="gap-more" type="button" hidden>Show more</button>
+  </section>
+
+  <section id="lists" hidden>
+    <div id="list-all"><div id="list-cards"></div>
+      <details class="add"><summary>Make a list of your own</summary><form class="row" id="list-new"><label>Name <input name="name" size="30" maxlength="100" autocomplete="off" required placeholder="Short games for the summer"></label><button>Make it</button></form><p class="problem" role="status"></p></details></div>
+    <div id="list-one" hidden></div>
+  </section>
+
+  <section id="wishes" hidden>
+    <p class="hint">What you marked under Discover, and what has "Intent Ownership" in your sheet. A game leaves the list by itself once the sheet says that you own it.</p>
+    <p id="wish-count" role="status"></p>
+    <ul id="wish-list" class="finds"></ul>
+  </section>
+
+  <section id="review" hidden>
+    <form id="review-filters" class="row">
+      <label>Question <select name="question"><option value="eager">How eager am I to play it?</option><option value="interest">Games I don't have: what do I think?</option></select></label>
+      <label>Show <select name="show"></select></label>
+      <label data-for="eager">Platforms <select name="in"><option value="">All</option><option value="playstation">PlayStation</option><option value="nintendo">Nintendo</option><option value="pc">PC</option></select></label>
+      <label data-for="eager">Completed <select name="done"><option value="">Not completed yet</option><option value="new">Not played at all</option><option value="played">Played, not completed</option><option value="all">All, also completed</option></select></label>
+      <label data-for="interest">Platform <select name="platform"></select></label>
+      <label data-for="interest">Which <select name="whose"><option value="">My series, and DLC for my games</option><option value="dlc">DLC for games I have</option><option value="series">In a series I have something of</option><option value="all">Everything released</option></select></label>
+      <label data-for="interest">Format <select name="format"><option value="">Physical and digital</option><option value="Physical">Physical</option><option value="Digital">Digital</option></select></label>
+      <label>Kind <select name="kind"><option value="">Games and expansions</option><option value="game">Games</option><option value="expansion">Expansions</option></select></label>
+      <label data-for="interest">Order <select name="sort"><option value="">By series</option><option value="suggested">Suggested for you</option></select></label>
+    </form>
+    <p id="review-count" class="hint" role="status"></p>
+    <progress id="review-bar" max="1" value="0" aria-label="Reviewed"></progress>
+    <div id="review-card"></div>
+    <div id="review-keys"><div id="review-marks" class="choices"></div><div id="review-steps"><button type="button" id="review-undo">Take back</button><button type="button" id="review-back"><kbd>←</kbd> Back</button><button type="button" id="review-next"><kbd>→</kbd> Skip</button></div><p id="review-wrong" class="problem" role="alert"></p></div>
+    <p class="hint">Your answers are kept beside your sheet, which is not changed. Eagerness is what your sheet calls "Rating Play Intent"; an answer here goes before it everywhere in My games.
+      What is negative is not suggested any more.</p>
+    <details class="add" id="review-changes"><summary></summary><div class="inside"></div></details>
+  </section>
+
+  <section id="history" hidden>
+    <form id="history-filters"><div class="row">
+      <label>Platform <select name="platform"></select></label><label>Genre <select name="genre"></select></label><label>Year <select name="year"></select></label><button type="reset">Clear</button>
+    </div></form>
+    <div class="views" id="history-views"><a data-part="">Overview</a><a data-part="breakdown">Breakdown</a><a data-part="periods">Periods</a><a data-part="list">List</a></div>
+    <div id="history-body"></div>
+    <p id="history-undated" class="hint"></p>
+  </section>
+
+  <section id="breakdown" hidden>
+    <div class="row">
+      <label>Count <select id="counted">
+        <option value="owned">Owned, without expansions</option><option value="expansions">Owned expansions</option>
+        <option value="wanted">Not owned</option><option value="">Everything on the list</option>
+      </select></label>
+    </div>
+    <p class="hint">Each row of the spreadsheet counts once, so a game on two platforms counts twice. Click a number to see the games.</p>
+    <div id="tree"></div>
+  </section>
+  <section id="catalogue" hidden>
+    <p class="hint">Every version released on a platform, one line for each, whether you have it or not. What you own comes from your own list.</p>
+    <p id="catalogue-status" role="status">Reading the catalogue.</p>
+    <div id="catalogue-page" hidden>
+      <div class="row"><label>Platform <select id="catalogue-platform"></select></label></div>
+      <table id="shares"><thead></thead><tbody></tbody></table>
+      <p id="shares-hint" class="hint"></p>
+      <form id="catalogue-filters">
+        <input type="search" name="q" placeholder="Title, Japanese title, series or genre" aria-label="Search the catalogue" autocomplete="off">
+        <div class="row">
+          <label>Came out in <select name="region"></select></label>
+          <label>I own <select name="owned"></select></label>
+          <label>Format <select name="format"></select></label>
+          <label>Type <select name="type"></select></label>
+          <label>Genre <select name="genre"></select></label>
+          <label>Subgenre <select name="subgenre"></select></label>
+          <label>View <select name="view"></select></label>
+          <label id="chinese-choice">Chinese version <select name="chinese"></select></label>
+          <label>Longest (hours) <input type="number" name="hours" min="0" step="any"></label>
+          <label>Sort by <select name="sort">
+            <option value="title">Title</option><option value="japan">Japanese release date</option><option value="year">Newest</option>
+            <option value="year_old">Oldest</option><option value="critics">Critic score</option><option value="users">User score</option>
+            <option value="hours">Shortest</option><option value="hours_all">Shortest to 100 %</option><option value="trophies">Most trophies</option>
+          </select></label>
+          <button type="reset">Clear</button>
+        </div>
+      </form>
+      <p id="catalogue-count" role="status"></p>
+      <ol id="catalogue-results" class="games"></ol>
+      <button id="catalogue-more" class="more-button" type="button" hidden>Show more</button>
+    </div>
+  </section>
+  <p id="source" class="hint"></p>
+  <footer id="phone-foot"><p id="phone-note" role="status"></p><button type="button" id="phone-forget">Remove the access key from this device</button></footer>
+  <p id="phone-said" role="status" hidden></p>
+</main>
+</body>
+</html>

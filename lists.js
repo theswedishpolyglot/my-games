@@ -1,0 +1,61 @@
+"use strict";
+{
+  const wrong = $("#list-all .problem");
+  const tile = (list) => make("li", {}, make("a", { href: address("lists", { list: list.key }) }, list.face ? cover({ ...list.face, title: list.name }) : make("span", { class: "cover" }, list.name), make("span", { class: "title" }, list.name),
+    make("span", { class: "facts" }, `You have ${count(list.have)} of ${count(list.total)}`), list.done ? make("span", { class: "read" }, `✓ ${count(list.done)} completed`) : null));
+  const SHOWN = { "": ["Everything", () => true], missing: ["What I don't have", (game) => !game.owned], have: ["What I have", (game) => game.owned], left: ["Mine, not completed", (game) => game.owned && !isDone(game)], done: ["Completed", isDone] };
+  async function one(at, late, show = "") {
+    const list = await read("list.json", { key: at }), page = $("#list-one");
+    if (late()) return;
+    if (list.problem) return void page.replaceChildren(make("p", { class: "problem" }, list.problem));
+    const own = at.startsWith("my-"), problem = make("p", { class: "problem", role: "status" }), cards = make("ul", { class: "cards" }), select = make("select");
+    fill(select, Object.entries(SHOWN).map(([key, [name]]) => [key, name]), show);
+    const change = async (path, values) => { const answer = await send(path, values); if (answer.problem) problem.textContent = answer.problem; return !answer.problem; };
+    const draw = () => cards.replaceChildren(...list.games.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game)).map(([game, n]) => card(game, { missing: true,
+      more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.critics == null ? "" : `★ ${game.critics}`}`) })));
+    select.addEventListener("change", draw);
+    const results = make("ul", { class: "lines" }), words = make("input", { type: "search", placeholder: "Title of a game", "aria-label": "Put a game in this list" });
+    let soon = 0;
+    words.addEventListener("input", () => { clearTimeout(soon); soon = setTimeout(async () => {
+      const asked = words.value, found = asked.trim() ? await read("find.json", { scope: "discover", show: "all", sort: "critics", q: asked }) : { games: [] };
+      if (asked !== words.value) return;
+      results.replaceChildren(...(found.games ?? []).slice(0, 12).map((game) => make("li", {}, `${game.title}${game.year ? ` (${game.year})` : ""}, ${game.platforms.join(", ")}`, list.games.some((other) => other.key === game.key) ? make("span", { class: "facts" }, "In the list")
+        : button("Put in", async () => { if (await change("in-list", { list: at, key: game.key, inside: true })) one(at, asking(), select.value); }))));
+    }, 250); });
+    const drop = button("Delete this list", (press) => press.replaceWith(make("span", {}, "The games stay. Delete the list? ", button("Yes, delete it", async () => { if (await change("drop-list", { list: at })) location.hash = "#lists"; }))));
+    page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), list.about ? make("p", { class: "hint" }, list.about) : "",
+      make("p", {}, `You have ${count(list.have)} of ${count(list.total)}, and completed ${count(list.done)}.`), make("progress", { max: list.total || 1, value: list.done, "aria-label": "Completed" }),
+      make("div", { class: "row" }, make("label", {}, "Show", select)), problem, cards, ...(own ? [make("div", { class: "add" }, make("h3", {}, "Put games in"), words, results, make("p", {}, drop))] : []));
+    draw();
+  }
+  PAGES.lists = async (query) => {
+    const late = asking(), at = query.get("list");
+    $("#list-all").hidden = Boolean(at);
+    $("#list-one").hidden = !at;
+    if (at) return one(at, late);
+    const { lists, problem } = await read("lists.json");
+    if (late()) return;
+    wrong.textContent = "";
+    if (problem) return void $("#list-cards").replaceChildren(make("p", { class: "problem" }, problem));
+    const kinds = Map.groupBy(lists, (list) => list.kind);
+    $("#list-cards").replaceChildren(...[...kinds].flatMap(([kind, some]) => [make("h2", {}, kind), make("ul", { class: "cards" }, ...some.map(tile))]), make("p", { class: "hint" }, "The scores are those of Metacritic, as far as your sheet and the catalogues have them. Older and smaller games often have none, so they are not in these lists."));
+  };
+  $("#list-new").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const answer = await send("make-list", { name: event.target.elements.name.value });
+    if (answer.problem) return void (wrong.textContent = answer.problem);
+    event.target.reset();
+    location.hash = address("lists", { list: answer.list });
+  });
+  PAGES.wishes = async () => {
+    const late = asking(), { games: some, problem } = await read("wishes.json");
+    if (late()) return;
+    if (problem) return void ($("#wish-count").textContent = problem);
+    $("#wish-count").textContent = some.length ? `${plural(some.length, "game")} on your wishlist` : "Your wishlist is empty.";
+    $("#wish-list").replaceChildren(...some.map((game) => {
+      const row = findRow(game);
+      if (game.from === "sheet") row.querySelector(".tools").replaceChildren(make("span", { class: "facts" }, "From your sheet"));
+      return row;
+    }));
+  };
+}

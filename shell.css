@@ -1,0 +1,18 @@
+.phone body { overflow-x: clip; -webkit-text-size-adjust: 100%; }
+.phone header { padding-top: max(12px, env(safe-area-inset-top)); gap: 4px 16px; }
+.phone main { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+.phone.phone :is(input, select, textarea):not([type=checkbox], [type=range]) { font-size: 16px; } .phone :is(button, select, input:not([type=checkbox], [type=radio])) { min-height: 40px; }
+.phone .views a, .phone nav a { min-height: 40px; align-content: center; }
+.phone main > section { scroll-margin-top: 100vh; } .phone nav a { margin-right: 13px; font-size: 15px; }
+.phone .views { gap: 0 18px; }
+.phone-fold { display: block; margin-top: 10px; border: 0; padding: 0 2px; background: none; color: var(--accent); }
+.phone .row.folded { display: none; }
+.phone :is(#restart, #cover-offer) { display: none !important; } #phone-setup { max-width: 460px; margin: 20px 0; }
+#phone-setup input { width: 100%; margin: 4px 0 12px; }
+#phone-bad { color: light-dark(#8a4b00, #e5b06a); }
+.closed main > :not(#phone-setup, #phone-foot), .closed header nav { display: none !important; }
+#phone-renewed { margin: 0 0 12px; }
+#phone-foot { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+#phone-foot button { font-size: 14px; color: var(--soft); }
+#phone-said { position: fixed; z-index: 9; left: 14px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--ink); color: var(--paper); text-align: center; }
+.phone #review-keys kbd { display: none; } .phone .plot .names { overflow: hidden; }

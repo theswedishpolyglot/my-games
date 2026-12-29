@@ -1,0 +1,80 @@
+"use strict";
+function cover(game, group = "") {
+  const text = () => make("span", { class: "cover" }, game.title);
+  if (!covers) return text();
+  const image = make("img", { class: "cover", src: "cover?" + new URLSearchParams({ key: game.key, ...(group ? { in: group } : {}) }), alt: "", loading: "lazy", decoding: "async" });
+  image.addEventListener("error", () => image.replaceWith(text()));
+  return image;
+}
+const copyText = ([platform, from, edition, included, n]) => [platform + (from ? ` ${from}` : ""), edition, included ? "with another edition" : "", n > 1 ? `${n} copies` : ""].filter(Boolean).join(", ");
+const haveText = (game) => [...game.have.map(copyText), ...game.inside.map((edition) => `In your ${edition}`)].join(" · ");
+const kindText = (game) => ({ expansion: "Expansion", collection: "Collection", software: "Software" })[game.type] ?? "";
+function card(game, { group = "", missing = false, more = null } = {}) {
+  const have = haveText(game), lacks = missing && !game.owned;
+  return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
+    make("span", { class: "facts" }, [game.year, kindText(game), have ? "" : game.platforms.join(", ")].filter(Boolean).join(" · ")),
+    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, mark(game)), more);
+}
+const tell = async (game, said, problem) => {
+  const answer = await send("say", { key: game.key, said });
+  if (answer.problem) { problem(answer.problem); return false; }
+  game.said = said;
+  return true;
+};
+function wishButton(game, problem) {
+  const press = button("", async () => { if (await tell(game, game.said === "want" ? "" : "want", problem)) draw(); });
+  const draw = () => { press.textContent = game.said === "want" ? "✓ On your wishlist" : "Add to wishlist"; press.setAttribute("aria-pressed", game.said === "want"); };
+  draw();
+  return press;
+}
+function findRow(game, group = "") {
+  const wrong = make("p", { class: "problem" }), problem = (text) => { wrong.textContent = text; };
+  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.hours == null ? "" : `${game.hours} h`, game.platforms.join(", ")];
+  const row = make("li", { class: "find" }, make("a", { class: "poster", href: gameLink(game.key), tabindex: "-1", "aria-hidden": "true" }, cover(game, group)), make("div", {},
+    make("a", { class: "title", href: gameLink(game.key) }, game.title), make("p", { class: "facts" }, facts.filter(Boolean).join(" · ")),
+    make("p", { class: "facts" }, game.critics == null ? "No score from critics" : make("span", { class: "score" }, `★ ${game.critics}`), game.critics == null ? "" : " from critics", game.users == null ? "" : `, ${game.users} from players`),
+    haveText(game) ? make("p", { class: "facts have" }, `You have it: ${haveText(game)}`) : game.owned ? make("p", { class: "facts have" }, "You have it on another platform") : null, mark(game),
+    game.why.length && !game.owned ? make("p", { class: "why" }, game.why.join(". ")) : null, wrong),
+  make("div", { class: "tools" }, game.owned ? null : wishButton(game, problem), game.owned ? null : button(game.said === "no" ? "Show it again" : "Not for me", async () => {
+    const before = game.said;
+    if (!(await tell(game, before === "no" ? "" : "no", problem))) return;
+    const line = make("li", { class: "gone" }, `${game.title} ${game.said === "no" ? "is not suggested any more." : "is suggested again."} `, button("Undo", async () => { if (await tell(game, before, problem)) line.replaceWith(findRow(game, group)); }));
+    row.replaceWith(line);
+  })));
+  return row;
+}
+PAGES.game = async (query) => {
+  const late = asking(), key = query.get("key"), game = await read("game.json", { key });
+  if (late()) return;
+  const page = $("#game-one");
+  if (game.problem) return void page.replaceChildren(make("p", { class: "problem" }, game.problem));
+  const wrong = make("p", { class: "problem", role: "status" }), problem = (text) => { wrong.textContent = text; };
+  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.view].filter(Boolean).join(" · ");
+  const times = [[game.hours, "main story"], [game.hours_extra, "with extras"], [game.hours_all, "100 %"]].filter(([n]) => n != null).map(([n, what]) => `${n} h ${what}`).join(", ");
+  const scores = [game.critics == null ? "" : `${game.critics} from critics`, game.users == null ? "" : `${game.users} from players`, game.rating == null ? "" : `${game.rating} of 10 from you`].filter(Boolean).join(", ");
+  const copies = game.copies.filter((copy) => copy.owned), other = game.copies.filter((copy) => !copy.owned);
+  const line = (copy) => make("li", {}, make("div", {}, make("strong", {}, copy.title), make("small", {}, [copy.platform, copy.place && `from ${copy.place}`, copy.format === "N/A" ? "comes with another edition or collection" : copy.format.toLowerCase(),
+    copy.japanese_audio ? "Japanese voices" : "", copy.chinese ? "Chinese text or voices" : "", copy.received || !copy.owned ? "" : "not received yet", copy.broken ? "does not work" : ""].filter(Boolean).join(" · ")),
+    copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
+  const lists = game.lists.length ? make("p", { class: "tick-row" }, "In your lists: ", ...game.lists.map((list) => {
+    const box = make("input", { type: "checkbox" });
+    box.checked = list.inside;
+    box.addEventListener("change", async () => { const answer = await send("in-list", { list: list.key, key: game.key, inside: box.checked }); if (answer.problem) { box.checked = !box.checked; problem(answer.problem); } });
+    return make("label", { class: "tick" }, box, list.name);
+  })) : null;
+  const versions = make("tbody", {}, ...game.entries.map((entry) => make("tr", {}, make("th", { scope: "row" }, PLATFORMS[entry.platform] ?? entry.platform, make("small", {}, entry.title)),
+    ...["japan", "pal", "america", "chinese"].map((place) => make("td", {}, place in entry.released ? entry.released[place][0] || "Yes" : "–")), make("td", {}, entry.critics ?? "–"), make("td", {}, entry.trophies || "–"),
+    make("td", {}, entry.owned ? make("span", { class: "read" }, "✓") : ""))));
+  page.replaceChildren(make("p", {}, make("a", { href: "#", class: "back" }, "← Back")), make("div", { id: "game-head" }, make("div", {}, cover(game)), make("div", {},
+    make("h2", {}, game.title), game.japanese_title ? make("p", { class: "facts", lang: "ja" }, game.japanese_title) : null, make("p", { class: "facts" }, facts), mark(game),
+    game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
+    make("p", { class: game.owned ? "have" : "gap" }, game.owned ? (haveText(game) ? `You have it: ${haveText(game)}` : "You have it") : "You don't have it"),
+    scores ? make("p", {}, `Scores: ${scores}`) : null, times ? make("p", {}, `Length: ${times}`) : null, game.intent ? make("p", {}, "Eagerness: ", make("span", { title: `${game.intent} of 5` }, stars(game.intent))) : null,
+    game.franchises.length ? make("p", {}, "Franchise: ", ...game.franchises.flatMap(([at, name], n) => [n ? ", " : "", make("a", { href: address("franchises", { franchise: at }) }, name)])) : null,
+    game.owned ? null : make("p", { class: "tools-row" }, wishButton(game, problem)), lists, wrong)),
+  ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
+  ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
+  ...(game.extras.length ? [make("h3", {}, "Expansions"), make("ul", { class: "cards small" }, ...game.extras.map((one) => card(one, { missing: one.missing })))] : []),
+  ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []));
+  page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
+};
