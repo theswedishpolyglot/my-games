@@ -43,6 +43,16 @@ function findRow(game, group = "") {
   })));
   return row;
 }
+const LANGUAGE_REGIONS = { japan: "Japan", pal: "Europe and PAL", america: "North America", chinese: "Hong Kong, Taiwan" };
+const languages = (one, kind, most = 99) => (one[kind] ? `${one[kind].length > most + 1 ? `${one[kind].slice(0, most).join(", ")} and ${one[kind].length - most} more` : one[kind].join(", ")}${one.likely.includes(kind) ? " (probably)" : ""}` : "");
+const copyLanguages = (one) => [one?.text && `Text: ${languages(one, "text", 5)}`, one?.voice && `Voices: ${languages(one, "voice", 5)}`].filter(Boolean).join(" · ");
+function languageTable(entries) {
+  const lines = entries.flatMap((entry) => {
+    const same = Map.groupBy(Object.entries(entry.languages ?? {}), ([, one]) => JSON.stringify([one.text, one.voice, one.likely]));
+    return [...same.values()].map((some) => make("tr", {}, make("th", { scope: "row" }, PLATFORMS[entry.platform] ?? entry.platform, make("small", {}, some.map(([region]) => LANGUAGE_REGIONS[region]).join(", "))), make("td", {}, languages(some[0][1], "text") || "Not known"), make("td", {}, languages(some[0][1], "voice") || "Not known")));
+  });
+  return lines.length ? [make("h3", {}, "Languages"), make("div", { class: "scroll" }, make("table", { class: "words" }, make("thead", {}, make("tr", {}, ...["", "Text", "Voices"].map((name) => make("th", { scope: "col" }, name)))), make("tbody", {}, ...lines)))] : [];
+}
 PAGES.game = async (query) => {
   const late = asking(), key = query.get("key"), game = await read("game.json", { key });
   if (late()) return;
@@ -54,8 +64,8 @@ PAGES.game = async (query) => {
   const scores = [game.critics == null ? "" : `${game.critics} from critics`, game.users == null ? "" : `${game.users} from players`, game.rating == null ? "" : `${game.rating} of 10 from you`].filter(Boolean).join(", ");
   const copies = game.copies.filter((copy) => copy.owned), other = game.copies.filter((copy) => !copy.owned);
   const line = (copy) => make("li", {}, make("div", {}, make("strong", {}, copy.title), make("small", {}, [copy.platform, copy.place && `from ${copy.place}`, copy.format === "N/A" ? "comes with another edition or collection" : copy.format.toLowerCase(),
-    copy.japanese_audio ? "Japanese voices" : "", copy.chinese ? "Chinese text or voices" : "", copy.received || !copy.owned ? "" : "not received yet", copy.broken ? "does not work" : ""].filter(Boolean).join(" · ")),
-    copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
+    copy.japanese_audio && !copy.languages?.voice ? "Japanese voices" : "", copy.chinese ? "Chinese text or voices" : "", copy.received || !copy.owned ? "" : "not received yet", copy.broken ? "does not work" : ""].filter(Boolean).join(" · ")),
+    copyLanguages(copy.languages) ? make("small", {}, copyLanguages(copy.languages)) : null, copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
   const lists = game.lists.length ? make("p", { class: "tick-row" }, "In your lists: ", ...game.lists.map((list) => {
     const box = make("input", { type: "checkbox" });
     box.checked = list.inside;
@@ -78,6 +88,7 @@ PAGES.game = async (query) => {
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
+  ...languageTable(game.entries),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
 };

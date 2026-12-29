@@ -147,6 +147,8 @@ span.cover { display: grid; place-items: center; padding: 8px; text-align: cente
 .scroll thead button { all: unset; cursor: pointer; }
 .scroll thead button:focus-visible { outline: 2px solid var(--accent); }
 .scroll thead [aria-sort] { color: var(--ink); font-weight: 600; }
+.scroll .words th, .scroll .words td { text-align: left; white-space: normal; vertical-align: top; }
+.scroll .words th { min-width: 110px; }
 .scroll td.none { color: var(--soft); }
 .finds, .lines, #platform-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .finds > li { border-top: 1px solid var(--line); padding: 14px 4px; }

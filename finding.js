@@ -1,14 +1,14 @@
 "use strict";
 const Finding = {};
 {
-  const STEP = 60, NONE = "–", FIELDS = ["platform", "owned", "status", "genre", "subgenre", "view", "type", "copy", "region", "chinese", "emulator"];
+  const STEP = 60, NONE = "–", FIELDS = ["platform", "owned", "status", "genre", "subgenre", "view", "type", "copy", "region", "chinese", "emulator", "text", "voice"];
   const DONE = new Set(["completed", "extra", "all"]);
   const IN = { playstation: ["PS5", "PS4", "PS3", "PS2", "PS1", "PS Vita", "PSP"], nintendo: ["Switch", "N3DS", "NDS", "GBA", "GBC", "GB"], pc: ["PC"] };
   const groupOf = (platform) => Object.keys(IN).find((group) => IN[group].includes(platform)) ?? "";
   Finding.groupOf = groupOf;
   const plain = (text) => (text.replaceAll("&", " and ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}_]+/gu) ?? []).join(" ");
   const EMPTY = { year: null, genre: "", subgenre: "", critics: null, users: null, hours: null, hours_all: null, status: "new", rating: null, intent: null, owned: false, wanted: false, platforms: [], have: [], inside: [], parent: "", said: "", why: [],
-    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", dlc: false, mine: false };
+    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, languages: {}, spoken: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", dlc: false, mine: false };
   Finding.join = (files) => {
     const all = new Map();
     for (const { rows } of files) for (const row of rows) {
@@ -40,6 +40,7 @@ const Finding = {};
   const by = (field, way) => (a, b) => (a[field] == null) - (b[field] == null) || way * ((a[field] ?? 0) - (b[field] ?? 0));
   const ORDERS = { title: () => 0, critics: by("critics", -1), users: by("users", -1), year: by("year", -1), old: by("year", 1), short: by("hours", 1), long: by("hours", -1), short_all: by("hours_all", 1), intent: by("intent", -1), rating: by("rating", -1),
     suggested: (a, b) => b.suggested - a.suggested, last: (a, b) => !a.last - !b.last || (a.last < b.last) - (a.last > b.last) };
+  const spoken = (some, place) => Object.fromEntries(["text", "voice"].map((kind, n) => [kind, [...new Set(Object.entries(some).flatMap(([platform, both]) => (at(platform, place) ? both[n] : [])))]]));
   Finding.find = (rows, wanted) => {
     const group = wanted.in ?? "", scope = wanted.scope ?? "mine", words = plain(wanted.q ?? "").split(" ").filter(Boolean), chosen = FIELDS.filter((field) => wanted[field]);
     const limits = [["hours", "hours", true], ["critics", "critics", false], ["from", "year", false], ["until", "year", true]].map(([name, field, most]) => [number(wanted[name]), field, most]).filter(([limit]) => limit != null);
@@ -51,7 +52,7 @@ const Finding = {};
       const here = (platforms) => (group ? platforms.filter((one) => groupOf(one) === group) : platforms);
       const values = { platform: here(row.platforms), owned: [inGroup(row, group) ? "yes" : "no"], status: DONE.has(row.status) ? [row.status, "done"] : [row.status], genre: [row.genre || NONE], subgenre: [row.subgenre || NONE], view: [row.view || NONE],
         type: isWhole(row) && row.type !== "software" ? [row.type, "main"] : [row.type], copy: row.copy, region: row.region, chinese: row.chinese,
-        emulator: [...new Set(Object.entries(row.emulators).flatMap(([platform, some]) => (at(platform, wanted.platform || group) ? some : [])))] };
+        emulator: [...new Set(Object.entries(row.emulators).flatMap(([platform, some]) => (at(platform, wanted.platform || group) ? some : [])))], ...spoken(row[scope === "discover" ? "languages" : "spoken"], wanted.platform || group) };
       if (scope === "mine" && !wanted.platform) { const mine = [...new Set(here(row.have.map(([platform]) => platform)))]; if (mine.length) values.platform = mine; }
       const off = chosen.filter((field) => !values[field].includes(wanted[field]));
       if (!off.length) found.push(row);
