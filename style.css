@@ -184,8 +184,8 @@ section h3 + .hint { margin-top: -4px; }
 #cover-offer { padding: 4px 16px; margin-bottom: 18px; font-size: 14px; }
 .change { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .change button { font-size: 13px; padding: 2px 8px; }
-#franchise-one:not(.editing) .change { display: none; }
-#franchise-one .add, #list-all .add, #list-one .add { margin-top: 28px; }
+#set-one:not(.editing) .change { display: none; }
+#set-one .add, #list-all .add, #list-one .add { margin-top: 28px; }
 #list-one .add { padding-bottom: 12px; }
 .inside ul { margin: 0; padding: 0 0 14px; list-style: none; }
 .inside li { padding: 6px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; overflow-wrap: anywhere; font-size: 14px; }
@@ -197,7 +197,7 @@ section h3 + .hint { margin-top: -4px; }
 #list-one .cards { margin-top: 18px; }
 #list-new { padding-bottom: 14px; margin-top: 0; }
 #list-new input { max-width: none; }
-#shelf-more, #franchise-more, #gap-more { margin-top: 16px; }
+#shelf-more, #set-more, #gap-more { margin-top: 16px; }
 #shelf-count { margin-bottom: 4px; }
 #shelf-hint { margin: 0 0 16px; }
 .gap-one { border-top: 1px solid var(--line); }

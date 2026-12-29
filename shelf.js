@@ -34,7 +34,7 @@
     $("#shelf-count").textContent = !now.total ? "Nothing found. Try fewer words or filters." : scope === "discover" ? plural(now.total, "game") : `${plural(now.total, "title")}, ${count(now.done)} completed${now.hours ? `, ${count(now.hours)} hours of main story` : ""}`;
     $("#shelf-more").hidden = shown >= now.total;
     history.replaceState(null, "", address("shelf", { ...base, ...values }));
-    Menu.keep(location.hash);
+    Menu.show(location.hash);
   }
   PAGES.shelf = (query) => {
     group = query.get("in") in GROUPS ? query.get("in") : "playstation";
@@ -57,13 +57,4 @@
   });
   filters.addEventListener("reset", (event) => { event.preventDefault(); PAGES.shelf(new URLSearchParams({ in: group, scope })); });
   $("#shelf-more").addEventListener("click", () => look(true));
-  PAGES.platforms = async (query) => {
-    const late = asking(), at = query.get("in"), { platforms, problem } = await read("platforms.json", { in: at });
-    if (late()) return;
-    if (problem) return void $("#platform-list").replaceChildren(make("li", { class: "problem" }, problem));
-    $("#platform-list").replaceChildren(...platforms.map((one) => make("li", {}, make("h2", {}, one.name),
-      make("p", {}, make("a", { href: address("shelf", { in: at, platform: one.platform }) }, `${count(one.have)} of ${plural(one.games, "game")}`), one.have ? `, ${count(one.done)} completed` : ""),
-      make("progress", { max: one.games, value: one.have, "aria-label": `Owned on ${one.name}` }),
-      make("p", {}, make("a", { href: address("shelf", { in: at, scope: "discover", platform: one.platform }) }, "Discover"), " · ", make("a", { href: address("catalogue", { platform: one.platform }) }, "Everything released")))));
-  };
 }

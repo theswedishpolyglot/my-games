@@ -19,9 +19,10 @@ const Finding = {};
     return [...all.values()].sort((a, b) => a.n - b.n);
   };
   const BRIEF = ["key", "title", "year", "type", "genre", "subgenre", "critics", "users", "hours", "hours_all", "status", "rating", "intent", "owned", "wanted", "inside", "parent", "said", "why"];
+  const at = (platform, place) => !place || platform === place || groupOf(platform) === place;
   const inGroup = (row, group) => (group ? row.here.includes(group) : row.owned);
-  const brief = Finding.brief = (row, group = "") => ({ ...Object.fromEntries(BRIEF.map((field) => [field, row[field]])), platforms: group ? row.platforms.filter((one) => groupOf(one) === group) : row.platforms,
-    have: group ? row.have.filter(([one]) => groupOf(one) === group) : row.have, here: inGroup(row, group) });
+  const brief = Finding.brief = (row, group = "") => ({ ...Object.fromEntries(BRIEF.map((field) => [field, row[field]])), platforms: group ? row.platforms.filter((one) => at(one, group)) : row.platforms,
+    have: group ? row.have.filter(([one]) => at(one, group)) : row.have, here: inGroup(row, group) });
   const refused = Finding.refused = (row) => row.said === "no" || row.interest === 1;
   const number = (text) => (text && Number.isFinite(Number(String(text).replace(",", "."))) ? Number(String(text).replace(",", ".")) : null);
   function inScope(row, scope, show, group) {
@@ -69,4 +70,42 @@ const Finding = {};
     return { total: some.length, answered: some.filter((row) => row.interest != null).length, left: found.length, games: found.slice(0, 200).map((row) => asked(row, "interest", group)) };
   };
   Finding.wishes = (rows) => ({ games: rows.filter((row) => !row.owned && (row.wanted || row.said === "want")).map((row) => ({ ...brief(row), from: row.said === "want" ? "page" : "sheet" })) });
+  const isMissing = (row) => (row.type === "game" || row.type === "expansion") && !row.owned, sum = (some, value) => some.reduce((all, one) => all + (value(one) || 0), 0), round = (n) => { const low = Math.floor(n); return n - low === 0.5 ? low + low % 2 : Math.round(n); };
+  const byPlace = (rows) => new Map(rows.map((row) => [row.n ?? 0, row]));
+  const some = (places, there) => places.map((n) => there.get(n)).filter(Boolean);
+  function total(key, name, games, place) {
+    const here = games.filter((row) => !place || row.platforms.some((one) => at(one, place))), main = here.filter((row) => row.type !== "expansion"), have = main.filter((row) => inGroup(row, place)), extras = here.filter((row) => row.type === "expansion");
+    if (main.length < 2 && !have.length) return null;
+    const scores = main.map((row) => row.critics).filter((n) => n != null);
+    const face = (have.length ? have : main).reduce((best, row) => { const more = (row.critics ?? 0) - (best.critics ?? 0) || (best.year ?? 9999) - (row.year ?? 9999); return more > 0 ? row : best; });
+    return { key, name, face: brief(face, place), games: main.length, have: have.length, missing: main.filter(isMissing).length, played: main.filter((row) => row.status === "played").length, done: main.filter((row) => DONE.has(row.status)).length,
+      expansions: extras.filter((row) => inGroup(row, place)).length, lacking: extras.filter(isMissing).length, hours: round(sum(have, (row) => row.hours)), left: round(sum(have, (row) => (DONE.has(row.status) ? 0 : row.hours))),
+      critics: scores.length ? round(sum(scores, (n) => n) / scores.length) : null, scored: scores.length, text: plain([name, ...main.map((row) => row.title)].join(" ")) };
+  }
+  Finding.cards = (sets, rows, { kind, place = "", show = "" }) => {
+    const there = byPlace(rows), all = sets[kind].filter(([, , known]) => show !== "new" || !known).map(([key, name, , places]) => total(key, name, some(places, there), place)).filter(Boolean);
+    if (show !== "new") return { cards: all.filter((card) => (card.have || card.done || card.played) && card.games > 1) };
+    const worth = (card) => (card.critics * card.scored + 180) / (card.scored + 3);
+    return { cards: all.filter((card) => card.games > 2 && card.scored > 1).sort((a, b) => worth(b) - worth(a)) };
+  };
+  Finding.gaps = (sets, rows, { kind = "series", place = "" }) => {
+    const there = byPlace(rows), found = [];
+    for (const [key, name, , places] of sets[kind]) {
+      const games = some(places, there).filter((row) => row.type === "game" && (!place || row.platforms.some((one) => at(one, place)))), have = games.filter((row) => row.owned), missing = games.filter((row) => isMissing(row) && !refused(row));
+      if (have.length && missing.length) found.push({ key, name, have: have.length, done: have.filter((row) => DONE.has(row.status)).length, games: missing.map((row) => brief(row, place)) });
+    }
+    const part = (one) => one.games.length / (one.games.length + one.have);
+    return { sets: found.sort((a, b) => part(a) - part(b) || b.have - a.have) };
+  };
+  Finding.company = (sets, rows, key) => {
+    const there = byPlace(rows), found = {};
+    for (const kind of ["developers", "publishers"]) {
+      const one = sets[kind].find(([at]) => at === key);
+      if (!one) continue;
+      const games = some(one[3], there), part = (type) => games.filter((row) => row.type === type).map((row) => ({ ...brief(row), missing: isMissing(row), corrected: "" }));
+      found.name ??= one[1];
+      found[kind] = { ...total(key, one[1], games, ""), titles: part("game"), collections: part("collection"), extras: part("expansion") };
+    }
+    return found.name ? { key, ...found } : null;
+  };
 }

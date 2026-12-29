@@ -165,15 +165,16 @@ function breakdown() {
   }
   $("#tree").replaceChildren(total);
 }
+const SECTION = { series: "sets", franchises: "sets", developers: "sets", publishers: "sets" };
 const PAGES = {};
 PAGES.breakdown = breakdown;
 let covers = false;
 function route() {
   const [name, query] = location.hash.slice(1).split("?"), page = name in PAGES ? name : "search";
   asked += 1;
-  for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== page;
+  for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== (SECTION[page] ?? page);
   Menu.show(location.hash);
-  $("#cover-offer").hidden = covers || localStorage.getItem("covers") === "no" || !["shelf", "franchises", "game", "lists", "next"].includes(page);
+  $("#cover-offer").hidden = covers || localStorage.getItem("covers") === "no" || !["shelf", "sets", "company", "game", "lists", "next"].includes(SECTION[page] ?? page);
   if (page === "search") return openSearch(query);
   return PAGES[page](new URLSearchParams(query));
 }

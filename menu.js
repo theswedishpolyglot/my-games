@@ -1,42 +1,59 @@
 "use strict";
 const Menu = {};
 {
-  const SIDES = { browse: "Browse", play: "Play", discover: "Discover" }, KEEP = "menu";
+  const SIDES = { browse: "Browse", play: "Play", discover: "Discover" }, KEEP = "menu-2";
   const PLATFORM = { playstation: ["PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS Vita"], nintendo: ["GB", "GBC", "GBA", "NDS", "N3DS", "Switch"], pc: ["PC"] };
   Menu.groupOf = (platform) => Object.keys(PLATFORM).find((group) => PLATFORM[group].includes(platform)) ?? "";
-  const views = (group) => ({
-    browse: [[`#shelf?in=${group}`, "Titles"], [`#franchises?in=${group}`, "Franchises"], ...(group === "pc" ? [] : [[`#platforms?in=${group}`, "Platforms"]])],
-    play: [[`#next?in=${group}`, "Play next"], [`#shelf?in=${group}&scope=played`, "Titles"], [`#franchises?in=${group}&show=done`, "Franchises"]],
-    discover: [[`#shelf?in=${group}&scope=discover`, "Titles"], [`#gaps?in=${group}`, "Missing from my series"], [`#franchises?in=${group}&show=new`, "New series"], [`#catalogue?platform=${{ playstation: "PS3", nintendo: "Switch", pc: "PC" }[group]}`, "Everything released"]],
-  });
+  const SETS = [["series", {}, "Series"], ["franchises", {}, "Franchises"], ["developers", {}, "Developers"], ["publishers", {}, "Publishers"]];
+  const VIEWS = {
+    browse: [["shelf", {}, "Titles"], ...SETS],
+    play: [["next", {}, "Play next"], ["shelf", { scope: "played" }, "Titles"], ["series", { show: "done" }, "Series"], ["franchises", { show: "done" }, "Franchises"]],
+    discover: [["shelf", { scope: "discover" }, "Titles"], ["gaps", {}, "Missing from my series"], ["franchises", { show: "new" }, "New franchises"], ["catalogue", {}, "Everything released"]],
+  };
+  const LARGEST = { playstation: "PS3", nintendo: "Switch", pc: "PC" };
+  const to = ([page, more], group, platform) => (page === "catalogue" ? address(page, { platform: platform || LARGEST[group] }) : address(page, { in: group, ...more, platform }));
+  const read = (hash) => { const [page, text] = hash.slice(1).split("?"); return { page, query: new URLSearchParams(text) }; };
   let last = {};
   try { last = JSON.parse(sessionStorage.getItem(KEEP)) ?? {}; } catch { /* the tabs work without it */ }
+  Menu.platforms = (select, group, value) => {
+    const some = PLATFORM[group] ?? Object.values(PLATFORM).flat();
+    fill(select, [["", "All"], ...some.map((one) => [one, PLATFORMS[one] ?? one])], some.includes(value) ? value : "");
+    select.parentElement.hidden = some.length < 2;
+  };
   function placeOf(hash) {
-    const [page, text] = hash.slice(1).split("?"), query = new URLSearchParams(text), group = query.get("in");
-    if (page === "catalogue") { const tab = Menu.groupOf(query.get("platform")) || "playstation"; return { tab, side: "discover", view: views(tab).discover.at(-1)[0] }; }
-    if (!(group in GROUPS) || query.has("franchise")) return { tab: page === "game" || page === "shelf" ? "" : page || "search" };
-    const scope = query.get("scope"), show = query.get("show");
-    const view = page === "shelf" && scope && scope !== "mine" ? `#shelf?in=${group}&scope=${scope}` : page === "franchises" && ["new", "done"].includes(show) ? `#franchises?in=${group}&show=${show}` : `#${page}?in=${group}`;
-    return { tab: group, side: Object.keys(SIDES).find((side) => views(group)[side].some(([to]) => to === view)), view };
+    const { page, query } = read(hash), platform = query.get("platform") ?? "", group = page === "catalogue" ? Menu.groupOf(platform) || "playstation" : query.get("in");
+    const isSet = SETS.some(([name]) => name === page);
+    if (!(group in GROUPS) || query.has("one")) return isSet || page === "company" ? { tab: "franchises", side: "", view: query.has("one") ? null : SETS.find(([name]) => name === page), platform } : { tab: page === "game" || page === "shelf" ? "" : page || "search" };
+    const fits = ([name, more]) => name === page && ["scope", "show"].every((field) => field in more ? query.get(field) === more[field] : field !== "scope" || !["played", "discover"].includes(query.get(field)));
+    for (const exact of [true, false]) for (const [side, some] of Object.entries(VIEWS)) {
+      const view = some.find((one) => fits(one) && (!exact || Object.keys(one[1]).length || one[0] === "gaps"));
+      if (view) return { tab: group, side, view, platform };
+    }
+    return { tab: group, side: "", view: null, platform };
   }
-  const open = (tab, side) => last[side ? `${tab} ${side}` : tab] ?? views(tab)[side ?? "browse"][0][0];
+  function open(tab, side, platform) {
+    const before = last[side ? `${tab} ${side}` : tab];
+    if (!before) return to(VIEWS[side ?? "browse"][0], tab, platform);
+    if (platform === undefined) return before;
+    const { page, query } = read(before);
+    if (platform) query.set("platform", platform);
+    else if (page !== "catalogue") query.delete("platform");
+    return `#${page}?${query}`;
+  }
   Menu.show = (hash) => {
-    const { tab, side, view } = placeOf(hash);
+    const { tab, side, view, platform } = placeOf(hash);
+    if (side) {
+      last[tab] = last[`${tab} ${side}`] = hash;
+      try { sessionStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* as above */ }
+    }
     for (const link of document.querySelectorAll("nav a")) {
       if (link.dataset.tab) link.href = open(link.dataset.tab);
       (link.dataset.tab ?? link.hash.slice(1)) === tab ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
     }
-    $("#menu").hidden = !side;
-    if (!side) return;
-    Menu.keep(hash);
-    $("#menu-sides").replaceChildren(...Object.entries(SIDES).map(([name, text]) => make("a", { href: open(tab, name), ...(name === side ? { "aria-current": "true" } : {}) }, text)));
-    $("#menu-views").replaceChildren(...views(tab)[side].map(([to, text]) => make("a", { href: to, ...(to === view ? { "aria-current": "page" } : {}) }, text)));
-  };
-  Menu.keep = (hash) => {
-    const { tab, side } = placeOf(hash);
-    if (!side) return;
-    last[tab] = last[`${tab} ${side}`] = hash;
-    for (const link of document.querySelectorAll(`nav a[data-tab=${tab}]`)) link.href = hash;
-    try { sessionStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* as above */ }
+    const some = side ? VIEWS[side] : view ? SETS : [];
+    $("#menu").hidden = !some.length;
+    $("#menu-sides").hidden = !side;
+    $("#menu-sides").replaceChildren(...(side ? Object.entries(SIDES).map(([name, text]) => make("a", { href: open(tab, name, platform), ...(name === side ? { "aria-current": "true" } : {}) }, text)) : []));
+    $("#menu-views").replaceChildren(...some.map((one) => make("a", { href: to(one, side ? tab : "", platform), ...(one === view ? { "aria-current": "page" } : {}) }, one[2])));
   };
 }

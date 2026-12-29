@@ -8,21 +8,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=44681970">
-<link rel="stylesheet" href="shell.css?v=44681970">
-<script src="marks.js?v=44681970"></script>
-<script src="finding.js?v=44681970"></script>
-<script src="shell.js?v=44681970"></script>
-<script src="app.js?v=44681970" defer></script>
-<script src="menu.js?v=44681970" defer></script>
-<script src="cards.js?v=44681970" defer></script>
-<script src="shelf.js?v=44681970" defer></script>
-<script src="franchises.js?v=44681970" defer></script>
-<script src="next.js?v=44681970" defer></script>
-<script src="lists.js?v=44681970" defer></script>
-<script src="history.js?v=44681970" defer></script>
-<script src="review.js?v=44681970" defer></script>
-<script src="catalogue.js?v=44681970" defer></script>
+<link rel="stylesheet" href="style.css?v=59a41697">
+<link rel="stylesheet" href="shell.css?v=59a41697">
+<script src="marks.js?v=59a41697"></script>
+<script src="finding.js?v=59a41697"></script>
+<script src="shell.js?v=59a41697"></script>
+<script src="app.js?v=59a41697" defer></script>
+<script src="menu.js?v=59a41697" defer></script>
+<script src="cards.js?v=59a41697" defer></script>
+<script src="shelf.js?v=59a41697" defer></script>
+<script src="sets.js?v=59a41697" defer></script>
+<script src="next.js?v=59a41697" defer></script>
+<script src="lists.js?v=59a41697" defer></script>
+<script src="history.js?v=59a41697" defer></script>
+<script src="review.js?v=59a41697" defer></script>
+<script src="catalogue.js?v=59a41697" defer></script>
 </head>
 <body>
 <header>
@@ -106,28 +106,32 @@
     <button id="shelf-more" type="button" hidden>Show more</button>
   </section>
 
-  <section id="platforms" hidden><ul id="platform-list"></ul><p class="hint">Games and collections, without expansions. A game counts once on a platform, with all its editions. Click a number to see the games.</p></section>
-
   <section id="game" hidden><div id="game-one"></div></section>
 
-  <section id="next" hidden><div id="next-body"></div></section>
-
-  <section id="franchises" hidden>
-    <div id="franchise-all">
-      <form id="franchise-filters">
-        <input type="search" name="q" placeholder="Franchise or game" aria-label="Find a franchise" autocomplete="off">
-        <div class="row"><label>Show <select name="show"></select></label><label>Sort by <select name="sort"></select></label></div>
-      </form>
-      <p id="franchise-count" class="hint" role="status"></p>
-      <ul id="franchise-cards" class="cards"></ul>
-      <button id="franchise-more" type="button" hidden>Show more</button>
-    </div>
-    <div id="franchise-one" hidden></div>
+  <section id="next" hidden>
+    <form id="next-filters"><div class="row"><label>Platform <select name="platform"></select></label></div></form>
+    <div id="next-body"></div>
   </section>
+
+  <section id="sets" hidden>
+    <div id="set-all">
+      <form id="set-filters">
+        <input type="search" name="q" autocomplete="off">
+        <div class="row"><label>Platform <select name="platform"></select></label><label>Show <select name="show"></select></label><label>Sort by <select name="sort"></select></label></div>
+      </form>
+      <p id="set-count" class="hint" role="status"></p>
+      <ul id="set-cards" class="cards"></ul>
+      <button id="set-more" type="button" hidden>Show more</button>
+      <div id="set-sources"></div>
+    </div>
+    <div id="set-one" hidden></div>
+  </section>
+
+  <section id="company" hidden><div id="company-one"></div></section>
 
   <section id="gaps" hidden>
     <p class="hint">Games that are missing from the series you have something of, the most complete series first. Versions, editions and remasters of a game count as one, and a game you own on any platform is not missing.</p>
-    <form id="gap-filters"><div class="row"><label>Franchise or game <input name="q" autocomplete="off"></label><label>Missing at most <select name="most"><option value="">Any number</option><option value="1">1 game</option><option value="3">3 games</option><option value="5">5 games</option></select></label></div></form>
+    <form id="gap-filters"><div class="row"><label>Look in <select name="kind"><option value="">Series</option><option value="franchises">Whole franchises</option></select></label><label>Platform <select name="platform"></select></label><label>Series or game <input name="q" autocomplete="off"></label><label>Missing at most <select name="most"><option value="">Any number</option><option value="1">1 game</option><option value="3">3 games</option><option value="5">5 games</option></select></label></div></form>
     <p id="gap-count" class="hint" role="status"></p>
     <div id="gap-list"></div>
     <button id="gap-more" type="button" hidden>Show more</button>

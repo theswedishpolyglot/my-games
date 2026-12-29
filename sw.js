@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "44681970", FILES = ["app.js?v=44681970", "cards.js?v=44681970", "catalogue.js?v=44681970", "finding.js?v=44681970", "franchises.js?v=44681970", "history.js?v=44681970", "lists.js?v=44681970", "marks.js?v=44681970", "menu.js?v=44681970", "next.js?v=44681970", "review.js?v=44681970", "shelf.js?v=44681970", "shell.css?v=44681970", "shell.js?v=44681970", "style.css?v=44681970"];
+const VERSION = "59a41697", FILES = ["app.js?v=59a41697", "cards.js?v=59a41697", "catalogue.js?v=59a41697", "finding.js?v=59a41697", "history.js?v=59a41697", "lists.js?v=59a41697", "marks.js?v=59a41697", "menu.js?v=59a41697", "next.js?v=59a41697", "review.js?v=59a41697", "sets.js?v=59a41697", "shelf.js?v=59a41697", "shell.css?v=59a41697", "shell.js?v=59a41697", "style.css?v=59a41697"];
 const PAGE = `games-page-${VERSION}`, PICTURES = "games-pictures", KEY = "games-key", SITES = ["thumbnails.libretro.com", "images.igdb.com"];
 const HERE = new URL("./", location.href), OWNER = HERE.hostname.endsWith(".github.io") ? HERE.hostname.split(".")[0] : "someone";
 addEventListener("install", (event) => event.waitUntil(caches.open(PAGE).then((store) => store.addAll(["./", ...FILES])).then(() => skipWaiting())));

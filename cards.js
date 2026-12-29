@@ -70,11 +70,11 @@ PAGES.game = async (query) => {
     game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
     make("p", { class: game.owned ? "have" : "gap" }, game.owned ? (haveText(game) ? `You have it: ${haveText(game)}` : "You have it") : "You don't have it"),
     scores ? make("p", {}, `Scores: ${scores}`) : null, times ? make("p", {}, `Length: ${times}`) : null, game.intent ? make("p", {}, "Eagerness: ", make("span", { title: `${game.intent} of 5` }, stars(game.intent))) : null,
-    game.franchises.length ? make("p", {}, "Franchise: ", ...game.franchises.flatMap(([at, name], n) => [n ? ", " : "", make("a", { href: address("franchises", { franchise: at }) }, name)])) : null,
+    ...[["Series", "series", game.series_in], ["Franchise", "franchises", game.franchises], ["Developer", "developers", game.developers], ["Publisher", "publishers", game.publishers]].map(([name, kind, some]) => Menu.links(some.length > 1 && kind !== "series" ? `${name}s` : name, kind, some)),
     game.owned ? null : make("p", { class: "tools-row" }, wishButton(game, problem)), lists, wrong)),
   ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? [make("h3", {}, "Expansions"), make("ul", { class: "cards small" }, ...game.extras.map((one) => card(one, { missing: one.missing })))] : []),
-  ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []));
+  ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
 };

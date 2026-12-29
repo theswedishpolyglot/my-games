@@ -132,18 +132,18 @@
     if (name === "wishes.json") return Finding.wishes(await rows());
     if (name === "lists.json") return overlay(await lists());
     if (name === "list.json") return overlay((await list(values.key)) ?? { problem: "This is not in the lists any more." });
-    if (name === "franchise.json" || name === "game.json") {
-      const now = await load(name, values.key);
+    const asked = { ...values, place: values.platform || values.in || "" };
+    if (name === "cards.json") return Finding.cards(await load("sets"), await rows(values.in), asked);
+    if (name === "gaps.json") return Finding.gaps(await load("sets"), await rows(values.in), asked);
+    if (name === "company.json") return Finding.company(await load("sets"), await rows(), values.key) ?? { problem: "This is not in the lists any more." };
+    if (name === "one.json" || name === "game.json") {
+      const now = await load(name, name === "one.json" ? `${values.kind}|${values.key}` : values.key);
       if (!now) return { problem: "This is not in the lists any more." };
-      if (name === "franchise.json") return overlay(corrected(now, values.key));
+      if (name === "one.json") return overlay(corrected(now, values.kind === "series" ? `series:${values.key}` : values.key));
       now.lists = await Promise.all((await own()).map(async ({ key: at, name: called }) => ({ key: at, name: called, inside: (await list(at)).games.some((one) => one.key === now.key) })));
       return overlay(now);
     }
     const query = new URLSearchParams(values).toString(), now = await load(query ? `${name}?${query}` : name);
-    if (name === "gaps.json") {
-      const no = new Set([...bodies("say").filter((body) => body.said === "no"), ...bodies("review").filter((body) => body.question === "interest" && body.answer === 1)].map((body) => body.key));
-      now.franchises = now.franchises.map((one) => ({ ...one, games: one.games.filter((game) => !no.has(game.key)) })).filter((one) => one.games.length);
-    }
     return overlay(now);
   }
   async function post(name, body) {
