@@ -65,6 +65,8 @@ PAGES.game = async (query) => {
   const versions = make("tbody", {}, ...game.entries.map((entry) => make("tr", {}, make("th", { scope: "row" }, PLATFORMS[entry.platform] ?? entry.platform, make("small", {}, entry.title)),
     ...["japan", "pal", "america", "chinese"].map((place) => make("td", {}, place in entry.released ? entry.released[place][0] || "Yes" : "–")), make("td", {}, entry.critics ?? "–"), make("td", {}, entry.trophies || "–"),
     make("td", {}, entry.owned ? make("span", { class: "read" }, "✓") : ""))));
+  const played = game.entries.filter((entry) => entry.emulator).map(({ title, platform, emulator: one }) => make("li", {}, make("div", {}, make("strong", {}, `${PLATFORMS[platform] ?? platform}: ${one.name}`), make("small", {}, title), one.note ? make("small", {}, one.note) : null),
+    make("span", { class: { Playable: "read", Partly: "tried", "Not playable": "gap" }[one.works] ?? "facts" }, one.works === "No report" ? "No report" : one.status, one.japan && one.japan !== one.status ? `, Japanese copy: ${one.japan}` : one.japan ? ", also the Japanese copy" : "", make("small", {}, `checked ${one.checked}`))));
   page.replaceChildren(make("p", {}, make("a", { href: "#", class: "back" }, "← Back")), make("div", { id: "game-head" }, make("div", {}, cover(game), ...(covers ? [make("p", { class: "facts" }, "Covers: libretro and IGDB.com")] : [])), make("div", {},
     make("h2", {}, game.title), game.japanese_title ? make("p", { class: "facts", lang: "ja" }, game.japanese_title) : null, make("p", { class: "facts" }, facts), mark(game),
     game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
@@ -74,6 +76,7 @@ PAGES.game = async (query) => {
     game.owned ? null : make("p", { class: "tools-row" }, wishButton(game, problem)), lists, wrong)),
   ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
+  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), game.entries.some((entry) => entry.emulator?.name === "RPCS3") ? make("p", { class: "hint" }, "RPCS3's words are from ", make("a", { href: "https://rpcs3.net/compatibility", target: "_blank", rel: "noreferrer" }, "its compatibility list"), ". \"No report\" means that nobody has rated the game.") : ""] : []),
   ...(game.extras.length ? [make("h3", {}, "Expansions"), make("ul", { class: "cards small" }, ...game.extras.map((one) => card(one, { missing: one.missing })))] : []),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
