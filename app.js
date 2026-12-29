@@ -203,6 +203,7 @@ $("#counted").addEventListener("change", breakdown);
 addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
 $("#cover-yes").addEventListener("click", async () => { const answer = await send("covers", { use: true }); if (!answer.problem) { covers = true; route(); } });
 $("#cover-no").addEventListener("click", () => { localStorage.setItem("covers", "no"); route(); });
+const allRead = new Promise((done) => addEventListener("DOMContentLoaded", done));
 (async () => {
   let answer;
   try { answer = await (await fetch("games.json")).json(); }
@@ -216,6 +217,7 @@ $("#cover-no").addEventListener("click", () => { localStorage.setItem("covers", 
   const useless = [...(paying ? [] : ["price", "price_per_hour", "price_per_hour_low"]), ...(games.some((game) => game.rating != null) ? [] : ["rating"])];
   for (const option of document.querySelectorAll("select[name=sort] option")) option.hidden = option.disabled = useless.includes(option.value);
   $("#source").textContent = `From ${answer.file}, saved ${new Date(answer.changed * 1000).toLocaleString()}.`;
+  await allRead;
   $("#status").hidden = true;
   route();
 })();

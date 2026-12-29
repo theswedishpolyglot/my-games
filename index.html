@@ -8,28 +8,29 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=0b7ddd23">
-<link rel="stylesheet" href="shell.css?v=0b7ddd23">
-<script src="marks.js?v=0b7ddd23"></script>
-<script src="finding.js?v=0b7ddd23"></script>
-<script src="shell.js?v=0b7ddd23"></script>
-<script src="app.js?v=0b7ddd23" defer></script>
-<script src="menu.js?v=0b7ddd23" defer></script>
-<script src="cards.js?v=0b7ddd23" defer></script>
-<script src="shelf.js?v=0b7ddd23" defer></script>
-<script src="sets.js?v=0b7ddd23" defer></script>
-<script src="next.js?v=0b7ddd23" defer></script>
-<script src="lists.js?v=0b7ddd23" defer></script>
-<script src="history.js?v=0b7ddd23" defer></script>
-<script src="review.js?v=0b7ddd23" defer></script>
-<script src="catalogue.js?v=0b7ddd23" defer></script>
-<script src="tabletop.js?v=0b7ddd23" defer></script>
+<link rel="stylesheet" href="style.css?v=a6ed0d77">
+<link rel="stylesheet" href="shell.css?v=a6ed0d77">
+<script src="marks.js?v=a6ed0d77"></script>
+<script src="finding.js?v=a6ed0d77"></script>
+<script src="shell.js?v=a6ed0d77"></script>
+<script src="app.js?v=a6ed0d77" defer></script>
+<script src="menu.js?v=a6ed0d77" defer></script>
+<script src="cards.js?v=a6ed0d77" defer></script>
+<script src="shelf.js?v=a6ed0d77" defer></script>
+<script src="sets.js?v=a6ed0d77" defer></script>
+<script src="next.js?v=a6ed0d77" defer></script>
+<script src="lists.js?v=a6ed0d77" defer></script>
+<script src="history.js?v=a6ed0d77" defer></script>
+<script src="review.js?v=a6ed0d77" defer></script>
+<script src="catalogue.js?v=a6ed0d77" defer></script>
+<script src="tabletop.js?v=a6ed0d77" defer></script>
+<script src="achievements.js?v=a6ed0d77" defer></script>
 </head>
 <body>
 <header>
   <h1>My games</h1>
   <button type="button" id="restart" title="Starts My games again, with the newest version">Restart</button>
-  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#tabletop">Tabletop</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
+  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#tabletop">Tabletop</a><a href="#achievements">Achievements</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
 </header>
 <main>
   <form id="phone-setup" hidden>
@@ -193,6 +194,22 @@
     <p class="hint">Each row of the spreadsheet counts once, so a game on two platforms counts twice. Click a number to see the games.</p>
     <div id="tree"></div>
   </section>
+  <section id="achievements" hidden>
+    <div class="views" id="trophy-views"></div>
+    <form id="trophy-filters"><div class="row">
+      <label>From <select name="source"></select></label>
+      <label data-for="games trophies">Platform <select name="platform"></select></label>
+      <label data-for="games">Progress <select name="progress"><option value="">Any</option><option value="platinum">With the platinum</option><option value="all">100 %</option><option value="left">Not 100 % yet</option><option value="sheet">100 %, not completed in your sheet</option></select></label>
+      <label data-for="trophies">Grade <select name="grade"><option value="">Any</option><option value="0">Platinum</option><option value="1">Gold</option><option value="2">Silver</option><option value="3">Bronze</option></select></label>
+      <label data-for="trophies">Show <select name="got"><option value="">Earned</option><option value="no">Not earned yet</option></select></label>
+      <label data-for="games">Sort by <select name="sort"><option value="">Last played</option><option value="percent">Closest to 100 %</option><option value="many">Most trophies</option><option value="title">Title</option></select></label>
+      <label data-for="games trophies">Game or trophy <input name="q" autocomplete="off"></label>
+      <button type="reset">Clear</button>
+    </div></form>
+    <div id="trophy-body"></div>
+    <button id="trophy-more" class="more-button" type="button" hidden>Show more</button>
+  </section>
+
   <section id="catalogue" hidden>
     <p class="hint">Every version released on a platform, one line for each, whether you have it or not. What you own comes from your own list.</p>
     <p id="catalogue-status" role="status">Reading the catalogue.</p>

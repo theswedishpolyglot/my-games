@@ -243,3 +243,17 @@ section h4 { font: 600 16px/1.3 Georgia, serif; margin: 22px 0 10px; }
 #table-one dd { margin: 0; overflow-wrap: anywhere; }
 .press { display: flex; flex-wrap: wrap; gap: 6px; }
 .press [aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+#trophy-filters { margin-bottom: 20px; }
+#trophy-body .add { margin-top: 28px; }
+#trophy-body .add > .inside, #trophy-body div.add { padding-bottom: 14px; }
+.cups { display: inline-flex; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cup::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; background: var(--cup); border: 1px solid light-dark(#0004, #fff5); }
+.g0 { --cup: #7fa8d9; } .g1 { --cup: #d9a520; } .g2 { --cup: #a9afb3; } .g3 { --cup: #a8653a; }
+.percent { display: flex; gap: 8px; align-items: center; justify-content: flex-end; grid-column: 2; }
+.percent progress { width: 90px; }
+#trophy-body .lines li > .facts { text-align: right; flex: 0 1 45%; }
+#trophy-body .more .lines { margin-top: 8px; }
+@media (max-width: 640px) {
+  #trophy-body .games summary { grid-template-columns: minmax(0, 1fr); }
+  #trophy-body .percent { grid-column: 1; justify-content: flex-start; }
+}
