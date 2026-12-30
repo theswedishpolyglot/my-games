@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "57aea3bc", FILES = ["achievements.js?v=57aea3bc", "app.js?v=57aea3bc", "cards.js?v=57aea3bc", "catalogue.js?v=57aea3bc", "finding.js?v=57aea3bc", "history.js?v=57aea3bc", "lists.js?v=57aea3bc", "marks.js?v=57aea3bc", "menu.js?v=57aea3bc", "mylist.js?v=57aea3bc", "next.js?v=57aea3bc", "review.js?v=57aea3bc", "sets.js?v=57aea3bc", "shelf.js?v=57aea3bc", "shell.css?v=57aea3bc", "shell.js?v=57aea3bc", "style.css?v=57aea3bc", "tabletop.js?v=57aea3bc"];
+const VERSION = "1d076bd0", FILES = ["achievements.js?v=1d076bd0", "app.js?v=1d076bd0", "cards.js?v=1d076bd0", "catalogue.js?v=1d076bd0", "finding.js?v=1d076bd0", "history.js?v=1d076bd0", "lists.js?v=1d076bd0", "marks.js?v=1d076bd0", "menu.js?v=1d076bd0", "mylist.js?v=1d076bd0", "next.js?v=1d076bd0", "review.js?v=1d076bd0", "sets.js?v=1d076bd0", "shelf.js?v=1d076bd0", "shell.css?v=1d076bd0", "shell.js?v=1d076bd0", "style.css?v=1d076bd0", "tabletop.js?v=1d076bd0"];
 const PAGE = `games-page-${VERSION}`, PICTURES = "games-pictures", KEY = "games-key", SITES = ["thumbnails.libretro.com", "images.igdb.com"];
 const HERE = new URL("./", location.href), OWNER = HERE.hostname.endsWith(".github.io") ? HERE.hostname.split(".")[0] : "someone";
 addEventListener("install", (event) => event.waitUntil(caches.open(PAGE).then((store) => store.addAll(["./", ...FILES])).then(() => skipWaiting())));

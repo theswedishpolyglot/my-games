@@ -3,7 +3,7 @@ const Finding = {};
 {
   const STEP = 60, NONE = "–", FIELDS = ["platform", "owned", "status", "genre", "subgenre", "view", "type", "copy", "region", "chinese", "emulator", "text", "voice"];
   const DONE = new Set(["completed", "extra", "all"]);
-  const IN = { playstation: ["PS5", "PS4", "PS3", "PS2", "PS1", "PS Vita", "PSP"], nintendo: ["Switch", "N3DS", "NDS", "GBA", "GBC", "GB"], pc: ["PC"] };
+  const IN = { playstation: ["PS5", "PS4", "PS3", "PS2", "PS1", "PS Vita", "PSP"], nintendo: ["Switch 2", "Switch", "Wii U", "Wii", "GameCube", "N64", "SNES", "NES", "N3DS", "NDS", "GBA", "GBC", "GB"], pc: ["PC"] };
   const groupOf = (platform) => Object.keys(IN).find((group) => IN[group].includes(platform)) ?? "";
   Finding.groupOf = groupOf;
   const plain = (text) => (text.replaceAll("&", " and ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}_]+/gu) ?? []).join(" ");

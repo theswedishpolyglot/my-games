@@ -157,7 +157,7 @@ PAGES.game = async (query) => {
     return make("label", { class: "tick" }, box, list.name);
   })) : null;
   const versions = make("tbody", {}, ...game.entries.map((entry) => make("tr", {}, make("th", { scope: "row" }, PLATFORMS[entry.platform] ?? entry.platform, make("small", {}, entry.title)),
-    ...["japan", "pal", "america", "chinese"].map((place) => make("td", {}, place in entry.released ? entry.released[place][0] || "Yes" : "–")), make("td", {}, entry.critics ?? "–"), make("td", {}, entry.trophies || "–"),
+    ...["japan", "pal", "america", "chinese"].map((place) => make("td", {}, place in entry.released ? entry.released[place][0] || "Yes" : "–", entry.cards?.[place] ? make("small", {}, entry.cards[place]) : null)), make("td", {}, entry.critics ?? "–"), make("td", {}, entry.trophies || "–"),
     make("td", {}, entry.owned ? make("span", { class: "read" }, "✓") : ""))));
   const played = game.entries.filter((entry) => entry.emulator).map(({ title, platform, emulator: one }) => make("li", {}, make("div", {}, make("strong", {}, `${PLATFORMS[platform] ?? platform}: ${one.name}`), make("small", {}, title), one.note ? make("small", {}, one.note) : null),
     make("span", { class: { Playable: "read", Partly: "tried", "Not playable": "gap" }[one.works] ?? "facts" }, one.works === "No report" ? "No report" : one.status, one.japan && one.japan !== one.status ? `, Japanese copy: ${one.japan}` : one.japan ? ", also the Japanese copy" : "", make("small", {}, `checked ${one.checked}`))));
@@ -172,7 +172,7 @@ PAGES.game = async (query) => {
   ...(copies.length ? [make("h3", {}, "Your copies"), make("ul", { class: "lines" }, ...copies.map(line))] : []),
   ...(other.length ? [make("h3", {}, "In your sheet, not owned"), make("ul", { class: "lines" }, ...other.map(line))] : []),
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
-  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), ...[["RPCS3", "https://rpcs3.net/compatibility"], ["PPSSPP", "https://report.ppsspp.org/games"], ["Ryujinx", ""]].filter(([name]) => game.entries.some((entry) => entry.emulator?.name === name)).map(([name, href]) => make("p", { class: "hint" }, `${name}'s words are from `, href ? make("a", { href, target: "_blank", rel: "noreferrer" }, "its compatibility list") : "its compatibility list (most games were tried in 2020 to 2022)", ". \"No report\" means that nobody has rated the game."))] : []),
+  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), ...[["RPCS3", "https://rpcs3.net/compatibility"], ["PPSSPP", "https://report.ppsspp.org/games"], ["Ryujinx", ""], ["Dolphin", "https://dolphin-emu.org/compat/"], ["Cemu", "https://compat.cemu.info/"], ["Project64", ""]].filter(([name]) => game.entries.some((entry) => entry.emulator?.name === name)).map(([name, href]) => make("p", { class: "hint" }, `${name}'s words are from `, href ? make("a", { href, target: "_blank", rel: "noreferrer" }, "its compatibility list") : "its compatibility list (most games were tried in 2020 to 2022)", ". \"No report\" means that nobody has rated the game."))] : []),
   mine,
   every,
   ...languageTable(game.entries),

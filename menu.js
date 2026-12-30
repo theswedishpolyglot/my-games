@@ -2,7 +2,7 @@
 const Menu = {};
 {
   const SIDES = { browse: "Browse", play: "Play", discover: "Discover" }, KEEP = "menu-2";
-  const PLATFORM = { playstation: ["PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS Vita"], nintendo: ["GB", "GBC", "GBA", "NDS", "N3DS", "Switch"], pc: ["PC"] };
+  const PLATFORM = { playstation: ["PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS Vita"], nintendo: ["NES", "SNES", "N64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2", "GB", "GBC", "GBA", "NDS", "N3DS"], pc: ["PC"] };
   Menu.groupOf = (platform) => Object.keys(PLATFORM).find((group) => PLATFORM[group].includes(platform)) ?? "";
   const SETS = [["series", {}, "Series"], ["franchises", {}, "Franchises"], ["developers", {}, "Developers"], ["publishers", {}, "Publishers"]];
   const VIEWS = {

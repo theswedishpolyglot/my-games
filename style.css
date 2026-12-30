@@ -181,6 +181,7 @@ section h3 + .hint { margin-top: -4px; }
 .tick-row { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; font-size: 14px; }
 .tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .scroll th small { display: block; color: var(--soft); font-size: 13px; }
+.scroll td small { display: block; color: var(--soft); font-size: 13px; }
 #platform-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 #platform-list li { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; }
 #platform-list h2 { font-size: 20px; }

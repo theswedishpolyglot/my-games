@@ -3,7 +3,7 @@ const PLACES = { japan: "Japan", pal: "Europe and other PAL countries", america:
 const PLACE_SHORT = { japan: "Japan", pal: "PAL", america: "North America", chinese: "Hong Kong/Taiwan/China" };
 const placeName = (entry, place) => (place === "chinese" && entry.chinese_area) || PLACE_SHORT[place];
 const PLATFORMS = { PS1: "PlayStation", PS2: "PlayStation 2", PS3: "PlayStation 3", PS4: "PlayStation 4", PS5: "PlayStation 5", PSP: "PSP", "PS Vita": "PS Vita",
-  GB: "Game Boy", GBC: "Game Boy Color", GBA: "Game Boy Advance", NDS: "Nintendo DS", N3DS: "Nintendo 3DS", Switch: "Nintendo Switch", PC: "PC (not on PlayStation)" };
+  GB: "Game Boy", GBC: "Game Boy Color", GBA: "Game Boy Advance", NDS: "Nintendo DS", N3DS: "Nintendo 3DS", NES: "Nintendo Entertainment System", SNES: "Super Nintendo", N64: "Nintendo 64", GameCube: "GameCube", Wii: "Wii", "Wii U": "Wii U", Switch: "Nintendo Switch", "Switch 2": "Nintendo Switch 2", PC: "PC (not on PlayStation)" };
 const FIRST = "PS3";
 const NO_REGIONS = new Set(["PC"]);
 const isGame = (entry) => entry.type === "game" || entry.type === "collection";
@@ -64,7 +64,7 @@ function catalogueChoices(list, wanted) {
 }
 const otherRegions = (entry) => (/^(All three|((Japan|PAL|North America)( only)?( \+ )?)*)$/.test(entry.regions) ? "" : entry.regions);
 const releaseText = (entry) => Object.entries(entry.released).map(([place, [date, format]]) =>
-  [placeName(entry, place), [date, format === "Unknown" ? "" : format.toLowerCase()].filter(Boolean).join(", ")]);
+  [placeName(entry, place), [date, entry.cards?.[place] ? entry.cards[place] : format === "Unknown" ? "" : format.toLowerCase()].filter(Boolean).join(", ")]);
 function entryDetails(entry) {
   const parent = byId.get(entry.parent);
   const facts = [["Japanese title", entry.japanese_title], ["Series", entry.series], ["Other names", entry.names], ["Belongs to", parent?.title], ["Players", entry.players], ["View", entry.view],
