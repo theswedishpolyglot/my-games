@@ -21,11 +21,28 @@ function sizeTable(entries) {
   });
   return lines.length ? [make("h3", {}, "File size"), make("div", { class: "scroll" }, make("table", { class: "words" }, make("tbody", {}, ...lines)))] : [];
 }
+const soldNumber = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("en", { maximumFractionDigits: n < 1e7 ? 2 : 1 })} million` : count(n));
+const soldText = ([n, least]) => `${least ? "at least " : ""}${soldNumber(n)} sold`;
+const SOLD = { Announced: "announced", Japan: "Japan only", "Some regions": "only a part is known" };
+const estimated = (one) => `estimate${one.by ? ` by ${one.by}` : ""}${one.by === "VGChartz" ? ", to 2016" : ""}`;
+function salesTable(game) {
+  if (!game.sales?.length) return [];
+  const all = game.sales.reduce((best, one) => ((one.all ?? 0) > (best?.all ?? 0) ? one : best), null), whole = all && game.sold && game.sold[0] === all.all;
+  const lines = game.sales.filter((one) => one.units || one.owners).map((one) => {
+    const regions = one.units ? Object.entries(one.regions).map(([region, n]) => `${{ japan: "Japan", america: "North America", pal: "Europe", other: "elsewhere" }[region]} ${soldNumber(n)}`) : [];
+    const more = [one.shared.length ? `Together with ${one.shared.join(", ")}` : "", one.kind !== "Announced" && (regions.length > 1 || one.least) ? regions.join(", ") : "", one.units && one.owners ? `On Steam: ${owners(one.owners)}` : "", one.estimate ? `VGChartz estimated ${soldNumber(one.estimate)}, to 2016` : ""].filter(Boolean);
+    return make("tr", one.note ? { title: one.note } : {}, make("th", { scope: "row" }, one.platform === "PC" ? "PC" : PLATFORMS[one.platform] ?? one.platform, make("small", {}, one.title)),
+      make("td", {}, one.units ? `${one.least ? "at least " : ""}${soldNumber(one.units)}` : owners(one.owners), make("small", {}, one.units ? [one.kind === "Estimate" ? estimated(one) : SOLD[one.kind] ?? one.kind, one.of].filter(Boolean).join(", ") : "rough count of Steam accounts that have it")), make("td", {}, ...more.map((text) => make("small", {}, text))));
+  });
+  return [make("h3", {}, "Copies sold"), game.sold ? make("p", { title: whole ? all.note : "" }, `All systems together: ${game.sold[1] ? "at least " : ""}${soldNumber(game.sold[0])}${whole && all.all_of ? ` (${all.all_of})` : ""}.`) : null,
+    lines.length ? make("div", { class: "scroll" }, make("table", { class: "words" }, make("tbody", {}, ...lines))) : null, make("p", { class: "hint" }, "From Wikipedia, VGChartz, SteamSpy and Alinea Analytics. None of the figures are exact.")].filter(Boolean);
+}
+const owners = ([low, high]) => (low && high ? `${soldNumber(low)} to ${soldNumber(high)}` : high ? `up to ${soldNumber(high)}` : `${soldNumber(low)} or more`);
 function card(game, { group = "", missing = false, more = null } = {}) {
   const have = haveText(game), lacks = missing && !game.owned;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
     make("span", { class: "facts" }, [game.year, kindText(game), have ? "" : game.platforms.join(", ")].filter(Boolean).join(" · ")),
-    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, mark(game)), more);
+    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, game.sold ? make("span", { class: "facts" }, game.sold === "none" ? "Sales not known" : soldText(game.sold)) : null, mark(game)), more);
 }
 const tell = async (game, said, problem) => {
   const answer = await send("say", { key: game.key, said });
@@ -41,7 +58,7 @@ function wishButton(game, problem) {
 }
 function findRow(game, group = "") {
   const wrong = make("p", { class: "problem" }), problem = (text) => { wrong.textContent = text; };
-  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.hours == null ? "" : `${game.hours} h`, game.size ? sizeText(game.size) : "", game.platforms.join(", ")];
+  const facts = [game.year, kindText(game), [game.genre, game.subgenre].filter(Boolean).join(": "), game.hours == null ? "" : `${game.hours} h`, game.size ? sizeText(game.size) : "", game.sold ? soldText(game.sold) : "", game.platforms.join(", ")];
   const row = make("li", { class: "find" }, make("a", { class: "poster", href: gameLink(game.key), tabindex: "-1", "aria-hidden": "true" }, cover(game, group)), make("div", {},
     make("a", { class: "title", href: gameLink(game.key) }, game.title), make("p", { class: "facts" }, facts.filter(Boolean).join(" · ")),
     make("p", { class: "facts" }, game.critics == null ? "No score from critics" : make("span", { class: "score" }, `★ ${game.critics}`), game.critics == null ? "" : " from critics", game.users == null ? "" : `, ${game.users} from players`),
@@ -177,6 +194,7 @@ PAGES.game = async (query) => {
   every,
   ...languageTable(game.entries),
   ...sizeTable(game.entries),
+  ...salesTable(game),
   ...(game.entries.length ? [make("h3", {}, "Versions that came out"), make("div", { class: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, ...["", "Japan", "PAL", "North America", "Hong Kong, Taiwan, China", "Critics", "Trophies", "Yours"].map((name) => make("th", { scope: "col" }, name)))), versions))] : []), game.developers.length || game.publishers.length ? SOURCES() : "");
   page.querySelector(".back").addEventListener("click", (event) => { event.preventDefault(); history.length > 1 ? history.back() : (location.hash = "#search"); });
   let every_one;

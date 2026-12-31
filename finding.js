@@ -8,7 +8,7 @@ const Finding = {};
   Finding.groupOf = groupOf;
   const plain = (text) => (text.replaceAll("&", " and ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}_]+/gu) ?? []).join(" ");
   const EMPTY = { year: null, genre: "", subgenre: "", critics: null, users: null, hours: null, hours_all: null, status: "new", rating: null, intent: null, owned: false, wanted: false, platforms: [], have: [], inside: [], parent: "", said: "", why: [],
-    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, languages: {}, spoken: {}, sizes: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", dlc: false, mine: false };
+    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, languages: {}, spoken: {}, sizes: {}, sold: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", dlc: false, mine: false };
   Finding.join = (files) => {
     const all = new Map();
     for (const { rows } of files) for (const row of rows) {
@@ -60,13 +60,15 @@ const Finding = {};
       if (off.length < 2) for (const field of off.length ? off : FIELDS) for (const value of values[field]) counts[field].set(value, (counts[field].get(value) ?? 0) + 1);
     }
     const size = (row) => sizeOf(row, wanted.platform || group, scope !== "discover" && row.owned);
+    const sold = (row) => row.sold[wanted.platform || ""] ?? null;
     if (wanted.sort === "large" || wanted.sort === "small") {
       const way = wanted.sort === "large" ? -1 : 1, all = new Map(found.map((row) => [row, size(row)?.[0]]));
       found.sort((a, b) => (all.get(a) == null) - (all.get(b) == null) || way * ((all.get(a) ?? 0) - (all.get(b) ?? 0)));
-    } else found.sort(ORDERS[wanted.sort] ?? ORDERS[{ discover: "suggested", played: "last" }[scope] ?? "title"]);
+    } else if (wanted.sort === "sold") found.sort((a, b) => (sold(b)?.[0] ?? 0) - (sold(a)?.[0] ?? 0));
+    else found.sort(ORDERS[wanted.sort] ?? ORDERS[{ discover: "suggested", played: "last" }[scope] ?? "title"]);
     const start = number(wanted.start) ?? 0;
     return { total: found.length, owned: found.filter((row) => inGroup(row, group)).length, done: found.filter((row) => DONE.has(row.status)).length, hours: Math.round(found.reduce((sum, row) => sum + (row.hours ?? 0), 0)),
-      games: found.slice(start, start + STEP).map((row) => ({ ...brief(row, group), size: size(row) })), choices: Object.fromEntries(FIELDS.map((field) => [field, [...counts[field]].sort((a, b) => b[1] - a[1])])) };
+      games: found.slice(start, start + STEP).map((row) => ({ ...brief(row, group), size: size(row), sold: sold(row) })), choices: Object.fromEntries(FIELDS.map((field) => [field, [...counts[field]].sort((a, b) => b[1] - a[1])])) };
   };
   const asked = (row, question, group) => ({ ...brief(row, group), answer: row[question], in_sheet: row.in_sheet, series: row.series, of: row.of, rows: row.rows });
   const inSeries = (a, b) => a.o - b.o;

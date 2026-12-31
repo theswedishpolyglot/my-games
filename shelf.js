@@ -31,7 +31,7 @@
       $("#shelf-finds").replaceChildren();
     }
     const list = $(scope === "discover" ? "#shelf-finds" : "#shelf-cards");
-    list.append(...now.games.map((game) => (scope === "discover" ? findRow(game, group) : card(["large", "small"].includes(values.sort) ? { ...game, size: game.size ?? "none" } : { ...game, size: null }, { group }))));
+    list.append(...now.games.map((game) => (scope === "discover" ? findRow(game, group) : card({ ...game, size: ["large", "small"].includes(values.sort) ? game.size ?? "none" : null, sold: values.sort === "sold" ? game.sold ?? "none" : null }, { group }))));
     shown += now.games.length;
     $("#shelf-count").textContent = !now.total ? "Nothing found. Try fewer words or filters." : scope === "discover" ? plural(now.total, "game") : `${plural(now.total, "title")}, ${count(now.done)} completed${now.hours ? `, ${count(now.hours)} hours of main story` : ""}`;
     $("#shelf-more").hidden = shown >= now.total;
