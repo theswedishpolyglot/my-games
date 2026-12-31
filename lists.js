@@ -14,6 +14,9 @@
     page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), make("p", { class: "hint" }, list.about), make("p", {}, `You have games of ${count(list.have)} of the ${count(list.total)}.`), make("div", { class: "row" }, make("label", {}, "Show", select)), cards);
     draw();
   }
+  const APART = { sports: "Exclude sports games", rhythm: "Exclude rhythm games" }, KEPT = "lists.without";
+  let without = [];
+  try { without = (localStorage.getItem(KEPT) ?? "").split(",").filter((kind) => APART[kind]); } catch { /* then for this visit only */ }
   async function one(at, late, show = "") {
     const list = await read("list.json", { key: at }), page = $("#list-one");
     if (late()) return;
@@ -22,9 +25,24 @@
     const own = at.startsWith("my-"), problem = make("p", { class: "problem", role: "status" }), cards = make("ul", { class: "cards" }), select = make("select");
     fill(select, Object.entries(SHOWN).map(([key, [name]]) => [key, name]), show);
     const change = async (path, values) => { const answer = await send(path, values); if (answer.problem) problem.textContent = answer.problem; return !answer.problem; };
-    const draw = () => cards.replaceChildren(...list.games.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game)).map(([game, n]) => card(game, { missing: true,
-      more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.critics == null ? "" : `★ ${game.critics}`}`) })));
+    const now = () => { const left = list.games.filter((game) => !without.includes(game.apart)); return list.most ? left.slice(0, list.most) : left; };
+    const sums = make("p"), bar = make("progress", { max: 1, value: 0, "aria-label": "Completed" });
+    const draw = () => { const some = now(), done = some.filter(isDone).length;
+      sums.textContent = `You have ${count(some.filter((game) => game.owned).length)} of ${count(some.length)}, and completed ${count(done)}.`;
+      bar.max = some.length || 1; bar.value = done;
+      cards.replaceChildren(...some.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game)).map(([game, n]) => card(game, { missing: true,
+      more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.critics == null ? "" : `★ ${game.critics}`}`) }))); };
     select.addEventListener("change", draw);
+    const boxes = Object.entries(APART).filter(([kind]) => list.games.some((game) => game.apart === kind)).map(([kind, name]) => {
+      const box = make("input", { type: "checkbox" });
+      box.checked = without.includes(kind);
+      box.addEventListener("change", () => {
+        without = Object.keys(APART).filter((other) => (other === kind ? box.checked : without.includes(other)));
+        try { localStorage.setItem(KEPT, without.join(",")); } catch { /* then for this visit only */ }
+        draw();
+      });
+      return make("label", { class: "tick" }, box, name);
+    });
     const results = make("ul", { class: "lines" }), words = make("input", { type: "search", placeholder: "Title of a game", "aria-label": "Put a game in this list" });
     let soon = 0;
     words.addEventListener("input", () => { clearTimeout(soon); soon = setTimeout(async () => {
@@ -35,8 +53,7 @@
     }, 250); });
     const drop = button("Delete this list", (press) => press.replaceWith(make("span", {}, "The games stay. Delete the list? ", button("Yes, delete it", async () => { if (await change("drop-list", { list: at })) location.hash = "#lists"; }))));
     page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), list.about ? make("p", { class: "hint" }, list.about) : "",
-      make("p", {}, `You have ${count(list.have)} of ${count(list.total)}, and completed ${count(list.done)}.`), make("progress", { max: list.total || 1, value: list.done, "aria-label": "Completed" }),
-      make("div", { class: "row" }, make("label", {}, "Show", select)), problem, cards, ...(own ? [make("div", { class: "add" }, make("h3", {}, "Put games in"), words, results, make("p", {}, drop))] : []));
+      sums, bar, make("div", { class: "row" }, make("label", {}, "Show", select), ...boxes), problem, cards, ...(own ? [make("div", { class: "add" }, make("h3", {}, "Put games in"), words, results, make("p", {}, drop))] : []));
     draw();
   }
   PAGES.lists = async (query) => {
