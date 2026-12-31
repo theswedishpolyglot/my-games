@@ -24,13 +24,13 @@ function sizeTable(entries) {
 const soldNumber = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("en", { maximumFractionDigits: n < 1e7 ? 2 : 1 })} million` : count(n));
 const soldText = ([n, least]) => `${least ? "at least " : ""}${soldNumber(n)} sold`;
 const SOLD = { Announced: "announced", Japan: "Japan only", "Some regions": "only a part is known" };
-const estimated = (one) => `estimate${one.by ? ` by ${one.by}` : ""}${one.by === "VGChartz" ? ", to 2016" : ""}`;
+const estimated = (one) => `estimate${one.by ? ` by ${one.by}` : ""}${one.until ? `, ${one.until}` : ""}`;
 function salesTable(game) {
   if (!game.sales?.length) return [];
   const all = game.sales.reduce((best, one) => ((one.all ?? 0) > (best?.all ?? 0) ? one : best), null), whole = all && game.sold && game.sold[0] === all.all;
   const lines = game.sales.filter((one) => one.units || one.owners).map((one) => {
     const regions = one.units ? Object.entries(one.regions).map(([region, n]) => `${{ japan: "Japan", america: "North America", pal: "Europe", other: "elsewhere" }[region]} ${soldNumber(n)}`) : [];
-    const more = [one.shared.length ? `Together with ${one.shared.join(", ")}` : "", one.kind !== "Announced" && (regions.length > 1 || one.least) ? regions.join(", ") : "", one.units && one.owners ? `On Steam: ${owners(one.owners)}` : "", one.estimate ? `VGChartz estimated ${soldNumber(one.estimate)}, to 2016` : ""].filter(Boolean);
+    const more = [one.shared.length ? `Together with ${one.shared.join(", ")}` : "", one.kind !== "Announced" && (regions.length > 1 || one.least) ? regions.join(", ") : "", one.units && one.owners ? `On Steam: ${owners(one.owners)}` : "", one.estimate ? `VGChartz estimated ${soldNumber(one.estimate)}${one.until ? `, ${one.until}` : ""}` : ""].filter(Boolean);
     return make("tr", one.note ? { title: one.note } : {}, make("th", { scope: "row" }, one.platform === "PC" ? "PC" : PLATFORMS[one.platform] ?? one.platform, make("small", {}, one.title)),
       make("td", {}, one.units ? `${one.least ? "at least " : ""}${soldNumber(one.units)}` : owners(one.owners), make("small", {}, one.units ? [one.kind === "Estimate" ? estimated(one) : SOLD[one.kind] ?? one.kind, one.of].filter(Boolean).join(", ") : "rough count of Steam accounts that have it")), make("td", {}, ...more.map((text) => make("small", {}, text))));
   });
