@@ -76,7 +76,7 @@
   }
   let shelves = {};
   async function rows(group = "") {
-    const all = waiting(), names = group ? [group] : ["playstation", "nintendo", "pc", "other"];
+    const all = waiting(), names = group ? [group] : ["playstation", "nintendo", "sega", "xbox", "pc", "other"];
     if (shelves[group]?.waiting !== all) {
       const some = shelves[group]?.plain ?? Finding.join(await Promise.all(names.map((name) => load(`shelf-${name}`))));
       shelves = { [group]: { plain: some, waiting: all, rows: some.map((row) => ({ ...row })) } };
@@ -106,7 +106,7 @@
       if (!inside) now.games = now.games.filter((one) => one.key !== game);
       else if (!there && all.has(game)) now.games.push(Finding.brief(all.get(game)));
     }
-    return { ...now, total: now.games.length, have: now.games.filter((one) => one.owned).length, done: now.games.filter((one) => ["completed", "extra", "all"].includes(one.status)).length, face: now.games.find((one) => one.owned) ?? now.games[0] ?? null };
+    return { ...now, total: now.games.length, have: now.games.filter((one) => one.owned || one.collected?.length).length, done: now.games.filter((one) => ["completed", "extra", "all"].includes(one.status)).length, face: now.games.find((one) => one.owned) ?? now.games[0] ?? null };
   }
   async function lists() {
     const some = (await load("lists.json")).lists.filter((one) => one.kind !== OWN);

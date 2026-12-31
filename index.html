@@ -8,30 +8,30 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=f77f7e4f">
-<link rel="stylesheet" href="shell.css?v=f77f7e4f">
-<script src="marks.js?v=f77f7e4f"></script>
-<script src="finding.js?v=f77f7e4f"></script>
-<script src="shell.js?v=f77f7e4f"></script>
-<script src="app.js?v=f77f7e4f" defer></script>
-<script src="menu.js?v=f77f7e4f" defer></script>
-<script src="cards.js?v=f77f7e4f" defer></script>
-<script src="mylist.js?v=f77f7e4f" defer></script>
-<script src="shelf.js?v=f77f7e4f" defer></script>
-<script src="sets.js?v=f77f7e4f" defer></script>
-<script src="next.js?v=f77f7e4f" defer></script>
-<script src="lists.js?v=f77f7e4f" defer></script>
-<script src="history.js?v=f77f7e4f" defer></script>
-<script src="review.js?v=f77f7e4f" defer></script>
-<script src="catalogue.js?v=f77f7e4f" defer></script>
-<script src="tabletop.js?v=f77f7e4f" defer></script>
-<script src="achievements.js?v=f77f7e4f" defer></script>
+<link rel="stylesheet" href="style.css?v=283e94b1">
+<link rel="stylesheet" href="shell.css?v=283e94b1">
+<script src="marks.js?v=283e94b1"></script>
+<script src="finding.js?v=283e94b1"></script>
+<script src="shell.js?v=283e94b1"></script>
+<script src="app.js?v=283e94b1" defer></script>
+<script src="menu.js?v=283e94b1" defer></script>
+<script src="cards.js?v=283e94b1" defer></script>
+<script src="mylist.js?v=283e94b1" defer></script>
+<script src="shelf.js?v=283e94b1" defer></script>
+<script src="sets.js?v=283e94b1" defer></script>
+<script src="next.js?v=283e94b1" defer></script>
+<script src="lists.js?v=283e94b1" defer></script>
+<script src="history.js?v=283e94b1" defer></script>
+<script src="review.js?v=283e94b1" defer></script>
+<script src="catalogue.js?v=283e94b1" defer></script>
+<script src="tabletop.js?v=283e94b1" defer></script>
+<script src="achievements.js?v=283e94b1" defer></script>
 </head>
 <body>
 <header>
   <h1>My games</h1>
   <button type="button" id="restart" title="Starts My games again, with the newest version">Restart</button>
-  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#tabletop">Tabletop</a><a href="#achievements">Achievements</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
+  <nav><a href="#search">Search</a><a href="#shelf?in=playstation" data-tab="playstation">PlayStation</a><a href="#shelf?in=nintendo" data-tab="nintendo">Nintendo</a><a href="#shelf?in=sega" data-tab="sega">Sega</a><a href="#shelf?in=xbox" data-tab="xbox">Xbox</a><a href="#shelf?in=pc" data-tab="pc">PC</a><a href="#tabletop">Tabletop</a><a href="#achievements">Achievements</a><a href="#franchises">Franchises</a><a href="#lists">Lists</a><a href="#wishes">Wishlist</a><a href="#history">History</a><a href="#review">Review</a><a href="#breakdown">Breakdown</a></nav>
 </header>
 <main>
   <form id="phone-setup" hidden>
@@ -93,6 +93,9 @@
         <label>Type <select name="type"></select></label>
         <label data-for="mine">Your copy is from <select name="copy"></select></label>
         <label data-for="discover">Came out in <select name="region"></select></label>
+        <label>Is on <select name="on-add" data-places="on"></select></label>
+        <label>Is not on <select name="off-add" data-places="off"></select></label>
+        <label id="shelf-exclusive">Exclusive <select name="exclusive"></select></label>
         <label id="shelf-launcher">Launcher <select name="launcher"></select></label>
         <label id="shelf-emulator">On an emulator <select name="emulator"></select></label>
         <label id="shelf-text">Text language <select name="text"></select></label>
@@ -106,7 +109,9 @@
         <button type="reset">Clear</button>
       </div>
     </form>
+    <p id="shelf-places" class="tools-row" hidden></p>
     <p id="shelf-count" role="status"></p>
+    <p id="shelf-unsure" class="hint" hidden></p>
     <p id="shelf-hint" class="hint"></p>
     <ul id="shelf-cards" class="cards"></ul>
     <ul id="shelf-finds" class="finds"></ul>

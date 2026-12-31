@@ -110,7 +110,7 @@ function search() {
   history.replaceState(null, "", `#search${query.size ? "?" + query : ""}`);
 }
 const SILENT = "This could not be fetched. Check the connection and try again.";
-const GROUPS = { playstation: "PlayStation", nintendo: "Nintendo", pc: "PC" };
+const GROUPS = { playstation: "PlayStation", nintendo: "Nintendo", sega: "Sega", xbox: "Xbox", pc: "PC" };
 const plural = (n, word) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
 const gameLink = (key) => "#game?" + new URLSearchParams({ key });
 const address = (page, values = {}) => { const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value)); return `#${page}${query.size ? "?" + query : ""}`; };

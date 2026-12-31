@@ -7,7 +7,7 @@ function cover(game, group = "") {
   return image;
 }
 const copyText = ([platform, from, edition, included, n]) => [platform + (from ? ` ${from}` : ""), edition, included ? "with another edition" : "", n > 1 ? `${n} copies` : ""].filter(Boolean).join(", ");
-const haveText = (game) => [...game.have.map(copyText), ...game.inside.map((edition) => `In your ${edition}`)].join(" · ");
+const haveText = (game) => [...game.have.map(copyText), ...game.inside.map((edition) => `In your ${edition}`), ...(game.collected ?? []).map((name) => `In a collection you own: ${name}`)].join(" · ");
 const kindText = (game) => (game.large ? `Expansion, ${game.large}` : { expansion: "Expansion", collection: "Collection", software: "Software" }[game.type] ?? "");
 const sizeNumber = (n) => { let at = 0; for (; n >= 1024 && at < 4; at++) n /= 1024; return `${n.toLocaleString("en", { maximumFractionDigits: at > 2 && n < 100 ? 1 : 0 })} ${["bytes", "KB", "MB", "GB", "TB"][at]}`; };
 const SIZED = { Disc: "disc", Cartridge: "cartridge", Download: "download", Installed: "installed" };
@@ -45,7 +45,7 @@ function steamLines(game) {
   return lines.length ? [make("h3", {}, "Steam players"), make("ul", { class: "lines" }, ...lines)] : [];
 }
 function card(game, { group = "", missing = false, more = null } = {}) {
-  const have = haveText(game), lacks = missing && !game.owned;
+  const have = haveText(game), lacks = missing && !game.owned && !have;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
     make("span", { class: "facts" }, [game.year, kindText(game), have ? "" : game.platforms.join(", ")].filter(Boolean).join(" · ")),
     have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, game.sold ? make("span", { class: "facts" }, game.sold === "none" ? "Sales not known" : soldText(game.sold)) : null, game.steam ? make("span", { class: "facts" }, game.steam === "none" ? "No rating on Steam" : steamText(game.steam)) : null, mark(game)), more);
@@ -68,7 +68,7 @@ function findRow(game, group = "") {
   const row = make("li", { class: "find" }, make("a", { class: "poster", href: gameLink(game.key), tabindex: "-1", "aria-hidden": "true" }, cover(game, group)), make("div", {},
     make("a", { class: "title", href: gameLink(game.key) }, game.title), make("p", { class: "facts" }, facts.filter(Boolean).join(" · ")),
     make("p", { class: "facts" }, game.critics == null ? "No score from critics" : make("span", { class: "score" }, `★ ${game.critics}`), game.critics == null ? "" : " from critics", game.users == null ? "" : `, ${game.users} from players`, game.steam ? ` · ${steamText(game.steam)}` : ""),
-    haveText(game) ? make("p", { class: "facts have" }, `You have it: ${haveText(game)}`) : game.owned ? make("p", { class: "facts have" }, "You have it on another platform") : null, mark(game),
+    haveText(game) ? make("p", { class: "facts have" }, `${game.owned ? "You have it: " : ""}${haveText(game)}`) : game.owned ? make("p", { class: "facts have" }, "You have it on another platform") : null, mark(game),
     game.why.length && !game.owned ? make("p", { class: "why" }, game.why.join(". ")) : null, wrong),
   make("div", { class: "tools" }, game.owned ? null : wishButton(game, problem), game.owned ? null : button(game.said === "no" ? "Show it again" : "Not for me", async () => {
     const before = game.said;
@@ -160,6 +160,13 @@ async function trophyLists(key, place, late, changed) {
   draw();
   return { again: (goals) => { for (const list of answer.lists) list.mine = new Set(goals.filter((one) => list.ids.includes(one.list)).map((one) => one.id)); for (const one of fresh) one(); } };
 }
+function exclusive(game) {
+  const words = Object.entries(game.exclusive ?? {}).map(([group, how]) => ({ only: `Only on ${GROUPS[group]}`, pc: `Only on ${GROUPS[group]} and PC`, perhaps: `Probably only on ${GROUPS[group]}` })[how]).filter(Boolean);
+  const notes = [...new Set(game.entries.map((entry) => entry.exclusive_note).filter(Boolean))], name = (one) => PLACES_ON[one] ?? PLATFORMS[one] ?? one, only = Object.entries(game.only_as ?? {}).map(([one, what]) => `${name(one)}: ${what}`);
+  const known = game.on?.length > 1 || game.checked?.[0], on = known ? `Came out on: ${game.on.map((one) => (one === "PC" ? "PC" : name(one))).join(", ")}.${game.checked[0] === 2 ? "" : " There may be more."}` : "";
+  return [words.length ? make("p", {}, make("strong", {}, words.join(", "))) : null, on ? make("p", {}, on) : null, only.length ? make("details", {}, make("summary", {}, "On some only as another version"), make("ul", {}, ...only.map((line) => make("li", {}, line)))) : null, ...notes.map((note) => make("p", { class: "hint" }, note))].filter(Boolean);
+}
+const PLACES_ON = { Mobile: "phones and tablets", Arcade: "arcade", Browser: "web browser", Streaming: "streaming", "Other computers": "older computers" };
 PAGES.game = async (query) => {
   const late = asking(), key = query.get("key"), game = await read("game.json", { key });
   if (late()) return;
@@ -189,13 +196,14 @@ PAGES.game = async (query) => {
   const launchers = game.entries.filter((entry) => entry.launchers).map(({ title, launchers: one }) => { const newer = one.as === "Remake or successor", names = one.names.flatMap((name, n) => [n ? ", " : "", launcher(name, one.links)]);
     return make("li", {}, make("div", {}, make("strong", {}, ...(newer ? ["Not sold any more"] : names.length ? names : [one.status || "No store found"])), make("small", {}, title), newer ? make("small", {}, `A newer version is: ${one.within}, on `, ...names) : one.within ? make("small", {}, `Sold as ${one.within}`) : null, one.note && !newer ? make("small", {}, one.note) : null),
       make("span", { class: "facts" }, one.status === "Free" ? "Free" : "", one.checked ? make("small", {}, `checked ${one.checked}`) : null)); });
-  const rough = game.entries.filter((entry) => entry.rough).map(({ title, platform, rough: one }) => make("li", {}, make("div", {}, make("strong", {}, `${PLATFORMS[platform] ?? platform}: about place ${count(one.place)}`), make("small", {}, title), one.lists.length ? make("small", {}, `Lists of the best: ${one.lists.join("; ")}`) : null, one.reviews ? make("small", {}, plural(one.reviews, "review")) : null),
+  const rough = game.entries.filter((entry) => entry.rough).map(({ title, platform, rough: one }) => make("li", {}, make("div", {}, make("strong", {}, `${one.consoles ? `Of all Sega games (${one.consoles})` : PLATFORMS[platform] ?? platform}: about place ${count(one.place)}`), make("small", {}, title), one.lists.length ? make("small", {}, `Lists of the best: ${one.lists.join("; ")}`) : null, one.reviews ? make("small", {}, plural(one.reviews, "review")) : null),
     make("span", { class: "facts" }, { Strong: "rests on much", Fair: "rests on some", Thin: "rests on little" }[one.evidence] ?? "")));
   const every = make("div", {}), mine = make("div", {});
   page.replaceChildren(make("p", {}, make("a", { href: "#", class: "back" }, "← Back")), make("div", { id: "game-head" }, make("div", {}, cover(game), ...(covers ? [make("p", { class: "facts" }, "Covers: libretro and IGDB.com")] : [])), make("div", {},
     make("h2", {}, game.title), game.japanese_title ? make("p", { class: "facts", lang: "ja" }, game.japanese_title) : null, make("p", { class: "facts" }, facts), mark(game),
     game.of ? make("p", {}, "Belongs to ", make("a", { href: gameLink(game.of.key) }, game.of.title)) : null,
-    make("p", { class: game.owned ? "have" : "gap" }, game.owned ? (haveText(game) ? `You have it: ${haveText(game)}` : "You have it") : "You don't have it"),
+    ...exclusive(game),
+    make("p", { class: game.owned || haveText(game) ? "have" : "gap" }, game.owned ? (haveText(game) ? `You have it: ${haveText(game)}` : "You have it") : haveText(game) || "You don't have it"),
     scores ? make("p", {}, `Scores: ${scores}`) : null, times ? make("p", {}, `Length: ${times}`) : null, game.intent ? make("p", {}, "Eagerness: ", make("span", { title: `${game.intent} of 5` }, stars(game.intent))) : null,
     ...[["Series", "series", game.series_in], ["Franchise", "franchises", game.franchises], ["Developer", "developers", game.developers], ["Publisher", "publishers", game.publishers]].map(([name, kind, some]) => Menu.links(some.length > 1 && kind !== "series" ? `${name}s` : name, kind, some)),
     game.owned ? null : make("p", { class: "tools-row" }, wishButton(game, problem)), lists, wrong)),
@@ -204,7 +212,7 @@ PAGES.game = async (query) => {
   ...(game.extras.length ? Menu.games({ titles: game.extras.map((one) => ({ ...one, part: one.large ? "large" : "small" })), collections: [], extras: [] }, undefined, undefined, true) : []),
   ...(launchers.length ? [make("h3", {}, "Where to get it on PC"), make("ul", { class: "lines" }, ...launchers)] : []),
   ...(rough.length ? [make("h3", {}, "Rough ranking"), make("ul", { class: "lines" }, ...rough), make("p", { class: "hint" }, game.type === "expansion" ? "Worked out from single reviews and what players think of it. It is not a critics' score." : "Worked out from old reviews, published lists of the best and how many people played it. It is not a critics' score.")] : []),
-  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), ...[["RPCS3", "https://rpcs3.net/compatibility"], ["PPSSPP", "https://report.ppsspp.org/games"], ["Ryujinx", ""], ["Dolphin", "https://dolphin-emu.org/compat/"], ["Cemu", "https://compat.cemu.info/"], ["ares", "https://ares-emu.net/compatibility"], ["Project64", ""]].filter(([name]) => game.entries.some((entry) => entry.emulator?.name === name)).map(([name, href]) => make("p", { class: "hint" }, `${name}${name.endsWith("s") ? "'" : "'s"} words are from `, href ? make("a", { href, target: "_blank", rel: "noreferrer" }, "its compatibility list") : "its compatibility list (most games were tried in 2020 to 2022)", ". \"No report\" means that nobody has rated the game."))] : []),
+  ...(played.length ? [make("h3", {}, "On an emulator"), make("ul", { class: "lines" }, ...played), ...[["RPCS3", "https://rpcs3.net/compatibility"], ["PPSSPP", "https://report.ppsspp.org/games"], ["Ryujinx", ""], ["xemu", "https://xemu.app/"], ["Xenia Canary", "https://github.com/xenia-canary/game-compatibility"], ["Dolphin", "https://dolphin-emu.org/compat/"], ["Cemu", "https://compat.cemu.info/"], ["ares", "https://ares-emu.net/compatibility"], ["Project64", ""]].filter(([name]) => game.entries.some((entry) => entry.emulator?.name === name)).map(([name, href]) => make("p", { class: "hint" }, `${name}${name.endsWith("s") ? "'" : "'s"} words are from `, href ? make("a", { href, target: "_blank", rel: "noreferrer" }, "its compatibility list") : "its compatibility list (most games were tried in 2020 to 2022)", ". \"No report\" means that nobody has rated the game."))] : []),
   mine,
   every,
   ...languageTable(game.entries),

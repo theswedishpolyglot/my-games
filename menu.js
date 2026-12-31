@@ -2,7 +2,7 @@
 const Menu = {};
 {
   const SIDES = { browse: "Browse", play: "Play", discover: "Discover" }, KEEP = "menu-2";
-  const PLATFORM = { playstation: ["PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS Vita"], nintendo: ["NES", "SNES", "N64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2", "GB", "GBC", "GBA", "NDS", "N3DS"], pc: ["PC"] };
+  const PLATFORM = { playstation: ["PS1", "PS2", "PS3", "PS4", "PS5", "PSP", "PS Vita"], nintendo: ["NES", "SNES", "N64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2", "GB", "GBC", "GBA", "NDS", "N3DS"], sega: ["Dreamcast", "Saturn", "Mega Drive", "Mega CD", "32X", "Master System", "Game Gear", "SG-1000"], xbox: ["Xbox Series", "Xbox One", "Xbox 360", "Xbox"], pc: ["PC"] };
   Menu.groupOf = (platform) => Object.keys(PLATFORM).find((group) => PLATFORM[group].includes(platform)) ?? "";
   const SETS = [["series", {}, "Series"], ["franchises", {}, "Franchises"], ["developers", {}, "Developers"], ["publishers", {}, "Publishers"]];
   const VIEWS = {
@@ -11,7 +11,7 @@ const Menu = {};
     discover: [["shelf", { scope: "discover" }, "Titles"], ["gaps", {}, "Missing from my series"], ["franchises", { show: "new" }, "New franchises"], ["catalogue", {}, "Everything released"]],
   };
   const TABLETOP = [["tabletop", {}, "My games"], ["tabletop", { view: "series" }, "Series"], ["tabletop", { view: "franchises" }, "Franchises"], ["tabletop", { view: "designers" }, "Designers"], ["tabletop", { view: "publishers" }, "Publishers"], ["tabletop", { view: "wishes" }, "Wishlist"], ["tabletop", { view: "find" }, "Find and add"]];
-  const LARGEST = { playstation: "PS3", nintendo: "Switch", pc: "PC" };
+  const LARGEST = { playstation: "PS3", nintendo: "Switch", sega: "Mega Drive", xbox: "Xbox 360", pc: "PC" };
   const to = ([page, more], group, platform) => (page === "catalogue" ? address(page, { platform: platform || LARGEST[group] }) : address(page, { in: group, ...more, platform }));
   const read = (hash) => { const [page, text] = hash.slice(1).split("?"); return { page, query: new URLSearchParams(text) }; };
   let last = {};
