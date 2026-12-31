@@ -2,7 +2,7 @@
 {
   const wrong = $("#list-all .problem");
   const tile = (list) => make("li", {}, make("a", { href: address("lists", { list: list.key }) }, list.face ? cover({ ...list.face, title: list.name }) : make("span", { class: "cover" }, list.name), make("span", { class: "title" }, list.name),
-    make("span", { class: "facts" }, list.of ? `You have games of ${count(list.have)} of ${count(list.total)}` : `You have ${count(list.have)} of ${count(list.total)}`), list.done ? make("span", { class: "read" }, `✓ ${count(list.done)} completed`) : null));
+    make("span", { class: "facts" }, list.of ? `You have games of ${count(list.have)} of ${count(list.total)}` : `You have ${count(list.have)} of ${count(list.total)}${list.rough === "all" ? ", rough ranking" : ""}`), list.done ? make("span", { class: "read" }, `✓ ${count(list.done)} completed`) : null));
   const SHOWN = { "": ["Everything", () => true], missing: ["What I don't have", (game) => !game.owned], have: ["What I have", (game) => game.owned], left: ["Mine, not completed", (game) => game.owned && !isDone(game)], done: ["Completed", isDone] };
   const MINE = { "": ["Everything", () => true], none: ["Nothing of mine yet", (f) => !f.have], have: ["What I have something of", (f) => f.have > 0], missing: ["Mine, something missing", (f) => f.have > 0 && f.missing > 0] };
   function franchises(list, page) {
@@ -14,9 +14,9 @@
     page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), make("p", { class: "hint" }, list.about), make("p", {}, `You have games of ${count(list.have)} of the ${count(list.total)}.`), make("div", { class: "row" }, make("label", {}, "Show", select)), cards);
     draw();
   }
-  const APART = { sports: "Exclude sports games", rhythm: "Exclude rhythm games" }, KEPT = "lists.without";
-  let without = [];
-  try { without = (localStorage.getItem(KEPT) ?? "").split(",").filter((kind) => APART[kind]); } catch { /* then for this visit only */ }
+  const APART = { sports: "Exclude sports games", rhythm: "Exclude rhythm games that need extra equipment" }, KEPT = "lists.without";
+  let without = Object.keys(APART);
+  try { without = (localStorage.getItem(KEPT) ?? without.join(",")).split(",").filter((kind) => APART[kind]); } catch { /* then for this visit only */ }
   async function one(at, late, show = "") {
     const list = await read("list.json", { key: at }), page = $("#list-one");
     if (late()) return;
@@ -31,7 +31,7 @@
       sums.textContent = `You have ${count(some.filter((game) => game.owned).length)} of ${count(some.length)}, and completed ${count(done)}.`;
       bar.max = some.length || 1; bar.value = done;
       cards.replaceChildren(...some.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game)).map(([game, n]) => card(game, { missing: true,
-      more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.critics == null ? "" : `★ ${game.critics}`}`) }))); };
+      more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.rough ? (list.rough === "all" ? "" : "rough place") : game.critics == null ? "" : `★ ${game.critics}`}`, game.shares?.length ? ` with ${game.shares.join(", ")}` : "") }))); };
     select.addEventListener("change", draw);
     const boxes = Object.entries(APART).filter(([kind]) => list.games.some((game) => game.apart === kind)).map(([kind, name]) => {
       const box = make("input", { type: "checkbox" });

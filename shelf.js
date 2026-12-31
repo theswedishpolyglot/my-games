@@ -1,6 +1,6 @@
 "use strict";
 {
-  const filters = $("#shelf-filters"), CHOICES = ["platform", "status", "owned", "genre", "subgenre", "view", "type", "copy", "region", "chinese", "emulator", "text", "voice"], PLAIN = ["q", "show", "critics", "hours", "from", "until", "sort"];
+  const filters = $("#shelf-filters"), CHOICES = ["platform", "status", "owned", "genre", "subgenre", "view", "type", "copy", "region", "chinese", "emulator", "launcher", "text", "voice"], PLAIN = ["q", "show", "critics", "hours", "from", "until", "sort"];
   const REGION = { japan: "Japan", pal: "Europe and PAL", america: "North America", chinese: "Hong Kong, Taiwan, China" };
   const NAMES = { emulator: { Playable: "Playable", Partly: "Partly", "Not playable": "Not playable", "No report": "Nobody has rated it" }, region: REGION, chinese: { text: "Chinese text", audio: "Chinese voices" }, status: { new: "Not played", played: "Played, not completed", done: "Completed", completed: "Completed, main story", extra: "Completed, with extras", all: "Completed, 100 %" }, type: { main: "Games and collections", game: "Games", expansion: "Expansions", collection: "Collections", software: "Software" }, owned: { yes: "Yes", no: "No" } };
   const START = { mine: "title", played: "last", discover: "suggested" };
@@ -23,7 +23,7 @@
       fill(select, [["", "Any"], ...options.map(([value, n]) => [value, `${said(field, value)} (${count(n)})`])], values[field] ?? "");
     }
     $("#shelf-emulator").hidden = !now.choices.emulator.some(([value]) => value !== "No report") && !values.emulator;
-    for (const kind of ["text", "voice"]) $(`#shelf-${kind}`).hidden = !now.choices[kind].length && !values[kind];
+    for (const kind of ["launcher", "text", "voice"]) $(`#shelf-${kind}`).hidden = !now.choices[kind].length && !values[kind];
     $("#shelf-chinese").hidden = now.choices.chinese.length === 0;
     if (!more) {
       shown = 0;
@@ -31,7 +31,7 @@
       $("#shelf-finds").replaceChildren();
     }
     const list = $(scope === "discover" ? "#shelf-finds" : "#shelf-cards");
-    list.append(...now.games.map((game) => (scope === "discover" ? findRow(game, group) : card({ ...game, size: ["large", "small"].includes(values.sort) ? game.size ?? "none" : null, sold: values.sort === "sold" ? game.sold ?? "none" : null }, { group }))));
+    list.append(...now.games.map((game) => (scope === "discover" ? findRow(game, group) : card({ ...game, size: ["large", "small"].includes(values.sort) ? game.size ?? "none" : null, sold: values.sort === "sold" ? game.sold ?? "none" : null, steam: values.sort === "steam" ? game.steam ?? "none" : null }, { group }))));
     shown += now.games.length;
     $("#shelf-count").textContent = !now.total ? "Nothing found. Try fewer words or filters." : scope === "discover" ? plural(now.total, "game") : `${plural(now.total, "title")}, ${count(now.done)} completed${now.hours ? `, ${count(now.hours)} hours of main story` : ""}`;
     $("#shelf-more").hidden = shown >= now.total;

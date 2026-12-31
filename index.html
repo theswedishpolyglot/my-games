@@ -8,24 +8,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=b389ca45">
-<link rel="stylesheet" href="shell.css?v=b389ca45">
-<script src="marks.js?v=b389ca45"></script>
-<script src="finding.js?v=b389ca45"></script>
-<script src="shell.js?v=b389ca45"></script>
-<script src="app.js?v=b389ca45" defer></script>
-<script src="menu.js?v=b389ca45" defer></script>
-<script src="cards.js?v=b389ca45" defer></script>
-<script src="mylist.js?v=b389ca45" defer></script>
-<script src="shelf.js?v=b389ca45" defer></script>
-<script src="sets.js?v=b389ca45" defer></script>
-<script src="next.js?v=b389ca45" defer></script>
-<script src="lists.js?v=b389ca45" defer></script>
-<script src="history.js?v=b389ca45" defer></script>
-<script src="review.js?v=b389ca45" defer></script>
-<script src="catalogue.js?v=b389ca45" defer></script>
-<script src="tabletop.js?v=b389ca45" defer></script>
-<script src="achievements.js?v=b389ca45" defer></script>
+<link rel="stylesheet" href="style.css?v=f77f7e4f">
+<link rel="stylesheet" href="shell.css?v=f77f7e4f">
+<script src="marks.js?v=f77f7e4f"></script>
+<script src="finding.js?v=f77f7e4f"></script>
+<script src="shell.js?v=f77f7e4f"></script>
+<script src="app.js?v=f77f7e4f" defer></script>
+<script src="menu.js?v=f77f7e4f" defer></script>
+<script src="cards.js?v=f77f7e4f" defer></script>
+<script src="mylist.js?v=f77f7e4f" defer></script>
+<script src="shelf.js?v=f77f7e4f" defer></script>
+<script src="sets.js?v=f77f7e4f" defer></script>
+<script src="next.js?v=f77f7e4f" defer></script>
+<script src="lists.js?v=f77f7e4f" defer></script>
+<script src="history.js?v=f77f7e4f" defer></script>
+<script src="review.js?v=f77f7e4f" defer></script>
+<script src="catalogue.js?v=f77f7e4f" defer></script>
+<script src="tabletop.js?v=f77f7e4f" defer></script>
+<script src="achievements.js?v=f77f7e4f" defer></script>
 </head>
 <body>
 <header>
@@ -93,6 +93,7 @@
         <label>Type <select name="type"></select></label>
         <label data-for="mine">Your copy is from <select name="copy"></select></label>
         <label data-for="discover">Came out in <select name="region"></select></label>
+        <label id="shelf-launcher">Launcher <select name="launcher"></select></label>
         <label id="shelf-emulator">On an emulator <select name="emulator"></select></label>
         <label id="shelf-text">Text language <select name="text"></select></label>
         <label id="shelf-voice">Voice language <select name="voice"></select></label>
@@ -101,7 +102,7 @@
         <label>Longest (hours) <input name="hours" type="number" min="0" step="any" placeholder="any"></label>
         <label>From year <input name="from" type="number" placeholder="any"></label>
         <label>Until <input name="until" type="number" placeholder="any"></label>
-        <label>Sort by <select name="sort"><option value="suggested">Suggested for you</option><option value="title">Title</option><option value="last">Last completed</option><option value="critics">Critic score</option><option value="users">User score</option><option value="sold">Best-selling</option><option value="intent">Eagerness</option><option value="rating">My rating</option><option value="short">Shortest</option><option value="long">Longest</option><option value="large">Largest file size</option><option value="small">Smallest file size</option><option value="year">Newest</option><option value="old">Oldest</option></select></label>
+        <label>Sort by <select name="sort"><option value="suggested">Suggested for you</option><option value="title">Title</option><option value="last">Last completed</option><option value="critics">Critic score</option><option value="users">User score</option><option value="steam">Steam rating</option><option value="sold">Best-selling</option><option value="intent">Eagerness</option><option value="rating">My rating</option><option value="short">Shortest</option><option value="long">Longest</option><option value="large">Largest file size</option><option value="small">Smallest file size</option><option value="year">Newest</option><option value="old">Oldest</option></select></label>
         <button type="reset">Clear</button>
       </div>
     </form>
