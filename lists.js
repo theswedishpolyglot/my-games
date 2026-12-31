@@ -2,12 +2,23 @@
 {
   const wrong = $("#list-all .problem");
   const tile = (list) => make("li", {}, make("a", { href: address("lists", { list: list.key }) }, list.face ? cover({ ...list.face, title: list.name }) : make("span", { class: "cover" }, list.name), make("span", { class: "title" }, list.name),
-    make("span", { class: "facts" }, `You have ${count(list.have)} of ${count(list.total)}`), list.done ? make("span", { class: "read" }, `✓ ${count(list.done)} completed`) : null));
+    make("span", { class: "facts" }, list.of ? `You have games of ${count(list.have)} of ${count(list.total)}` : `You have ${count(list.have)} of ${count(list.total)}`), list.done ? make("span", { class: "read" }, `✓ ${count(list.done)} completed`) : null));
   const SHOWN = { "": ["Everything", () => true], missing: ["What I don't have", (game) => !game.owned], have: ["What I have", (game) => game.owned], left: ["Mine, not completed", (game) => game.owned && !isDone(game)], done: ["Completed", isDone] };
+  const MINE = { "": ["Everything", () => true], none: ["Nothing of mine yet", (f) => !f.have], have: ["What I have something of", (f) => f.have > 0], missing: ["Mine, something missing", (f) => f.have > 0 && f.missing > 0] };
+  function franchises(list, page) {
+    const cards = make("ul", { class: "cards" }), select = make("select");
+    fill(select, Object.entries(MINE).map(([key, [name]]) => [key, name]), "");
+    const draw = () => cards.replaceChildren(...list.sets.map((f, n) => [f, n + 1]).filter(([f]) => MINE[select.value][1](f)).map(([f, n]) => make("li", {}, make("a", { href: address("franchises", { one: f.key }) }, cover({ ...f.face, title: f.name }), make("span", { class: "title" }, f.name)),
+      make("span", { class: "facts" }, `${n}. ★ ${f.critics}`), make("span", { class: f.have ? "facts" : "gap" }, f.have ? `You have ${count(f.have)} of ${plural(f.games, "game")}` : `${plural(f.games, "game")}, none yours`), f.done ? make("span", { class: "read" }, `✓ ${count(f.done)} completed`) : null)));
+    select.addEventListener("change", draw);
+    page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), make("p", { class: "hint" }, list.about), make("p", {}, `You have games of ${count(list.have)} of the ${count(list.total)}.`), make("div", { class: "row" }, make("label", {}, "Show", select)), cards);
+    draw();
+  }
   async function one(at, late, show = "") {
     const list = await read("list.json", { key: at }), page = $("#list-one");
     if (late()) return;
     if (list.problem) return void page.replaceChildren(make("p", { class: "problem" }, list.problem));
+    if (list.sets) return franchises(list, page);
     const own = at.startsWith("my-"), problem = make("p", { class: "problem", role: "status" }), cards = make("ul", { class: "cards" }), select = make("select");
     fill(select, Object.entries(SHOWN).map(([key, [name]]) => [key, name]), show);
     const change = async (path, values) => { const answer = await send(path, values); if (answer.problem) problem.textContent = answer.problem; return !answer.problem; };
