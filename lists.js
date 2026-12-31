@@ -16,6 +16,7 @@
     draw();
   }
   const APART = { sports: "Exclude sports games", rhythm: "Exclude rhythm games that need extra equipment" }, KEPT = "lists.without";
+  const MANY = 1000;
   let without = Object.keys(APART);
   try { without = (localStorage.getItem(KEPT) ?? without.join(",")).split(",").filter((kind) => APART[kind]); } catch { /* then for this visit only */ }
   async function one(at, late, show = "") {
@@ -26,19 +27,26 @@
     const own = at.startsWith("my-"), problem = make("p", { class: "problem", role: "status" }), cards = make("ul", { class: "cards" }), select = make("select");
     fill(select, Object.entries(SHOWN).map(([key, [name]]) => [key, name]), show);
     const change = async (path, values) => { const answer = await send(path, values); if (answer.problem) problem.textContent = answer.problem; return !answer.problem; };
-    const now = () => { const left = list.games.filter((game) => !without.includes(game.apart)); return list.most ? left.slice(0, list.most) : left; };
+    let left = list.whole ? [] : without;
+    const now = () => { const some = list.games.filter((game) => !left.includes(game.apart)); return list.most ? some.slice(0, list.most) : some; };
+    let shown = MANY;
+    const further = button("Show more", () => { shown += MANY; draw(); });
     const sums = make("p"), bar = make("progress", { max: 1, value: 0, "aria-label": "Completed" });
     const draw = () => { const some = now(), done = some.filter(isDone).length;
       sums.textContent = `You have ${count(some.filter(has).length)} of ${count(some.length)}, and completed ${count(done)}.`;
       bar.max = some.length || 1; bar.value = done;
-      cards.replaceChildren(...some.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game)).map(([game, n]) => card(game, { missing: true,
+      const chosen = some.map((game, n) => [game, n + 1]).filter(([game]) => SHOWN[select.value][1](game));
+      further.hidden = chosen.length <= shown;
+      cards.replaceChildren(...chosen.slice(0, shown).map(([game, n]) => card(game, { missing: true,
       more: own ? make("span", { class: "change" }, button("Take out", async () => { if (await change("in-list", { list: at, key: game.key, inside: false })) one(at, asking(), select.value); })) : make("span", { class: "facts" }, `${n}. ${game.beside ? `${game.beside}` : game.rough ? (list.rough === "all" ? "" : "rough place") : game.critics == null ? "" : `★ ${game.critics}`}`, game.shares?.length ? ` with ${game.shares.join(", ")}` : "") }))); };
-    select.addEventListener("change", draw);
+    select.addEventListener("change", () => { shown = MANY; draw(); });
     const boxes = Object.entries(APART).filter(([kind]) => list.games.some((game) => game.apart === kind)).map(([kind, name]) => {
       const box = make("input", { type: "checkbox" });
-      box.checked = without.includes(kind);
+      box.checked = left.includes(kind);
       box.addEventListener("change", () => {
-        without = Object.keys(APART).filter((other) => (other === kind ? box.checked : without.includes(other)));
+        left = Object.keys(APART).filter((other) => (other === kind ? box.checked : left.includes(other)));
+        if (list.whole) return draw();
+        without = left;
         try { localStorage.setItem(KEPT, without.join(",")); } catch { /* then for this visit only */ }
         draw();
       });
@@ -54,8 +62,22 @@
     }, 250); });
     const drop = button("Delete this list", (press) => press.replaceWith(make("span", {}, "The games stay. Delete the list? ", button("Yes, delete it", async () => { if (await change("drop-list", { list: at })) location.hash = "#lists"; }))));
     page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), list.about ? make("p", { class: "hint" }, list.about) : "",
-      sums, bar, make("div", { class: "row" }, make("label", {}, "Show", select), ...boxes), problem, cards, ...(own ? [make("div", { class: "add" }, make("h3", {}, "Put games in"), words, results, make("p", {}, drop))] : []));
+      sums, bar, make("div", { class: "row" }, make("label", {}, "Show", select), ...boxes), problem, cards, further, ...(own ? [make("div", { class: "add" }, make("h3", {}, "Put games in"), words, results, make("p", {}, drop))] : []));
     draw();
+  }
+  const OPEN = "lists.open";
+  let opened = ["Lists of your own", "Best by critics"];
+  try { opened = JSON.parse(localStorage.getItem(OPEN)) ?? opened; } catch { /* then these two */ }
+  function section(kind, some) {
+    const part = make("details", { class: "kind" }, make("summary", {}, make("h2", {}, kind), make("span", { class: "facts" }, plural(some.length, "list")))), fillIn = () => { if (part.open && part.children.length === 1) part.append(make("ul", { class: "cards" }, ...some.map(tile))); };
+    part.open = opened.includes(kind);
+    fillIn();
+    part.addEventListener("toggle", () => {
+      fillIn();
+      opened = opened.filter((one) => one !== kind).concat(part.open ? [kind] : []);
+      try { localStorage.setItem(OPEN, JSON.stringify(opened)); } catch { /* then for this visit only */ }
+    });
+    return part;
   }
   PAGES.lists = async (query) => {
     const late = asking(), at = query.get("list");
@@ -67,7 +89,7 @@
     wrong.textContent = "";
     if (problem) return void $("#list-cards").replaceChildren(make("p", { class: "problem" }, problem));
     const kinds = Map.groupBy(lists, (list) => list.kind);
-    $("#list-cards").replaceChildren(...[...kinds].flatMap(([kind, some]) => [make("h2", {}, kind), make("ul", { class: "cards" }, ...some.map(tile))]), make("p", { class: "hint" }, "The scores are those of Metacritic, as far as your sheet and the catalogues have them. Older and smaller games often have none, so they are not in these lists."));
+    $("#list-cards").replaceChildren(...[...kinds].map(([kind, some]) => section(kind, some)), make("p", { class: "hint" }, "The scores are those of Metacritic, as far as your sheet and the catalogues have them. Older and smaller games often have none, so they are not in these lists."));
   };
   $("#list-new").addEventListener("submit", async (event) => {
     event.preventDefault();

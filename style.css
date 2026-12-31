@@ -91,6 +91,13 @@ h2 { font: 600 28px/1.25 Georgia, serif; margin: 0; overflow-wrap: anywhere; }
 .choices.small [aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--paper); }
 kbd { font: 600 13px "Segoe UI", system-ui, sans-serif; border: 1px solid currentcolor; border-radius: 4px; padding: 0 6px; opacity: .7; }
 .add { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 0 16px; }
+.kind { border-bottom: 1px solid var(--line); }
+.kind > summary { padding: 14px 4px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; list-style: none; }
+.kind > summary::-webkit-details-marker { display: none; }
+.kind > summary::before { content: "▸"; color: var(--soft); }
+.kind[open] > summary::before { content: "▾"; }
+.kind > summary h2 { margin: 0; }
+.kind > .cards { margin-bottom: 20px; }
 .add > summary { padding: 12px 0; font-weight: 600; list-style: none; }
 .add > summary::-webkit-details-marker { display: none; }
 .add > summary::before { content: "▸ "; color: var(--soft); }
