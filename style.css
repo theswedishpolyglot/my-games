@@ -108,6 +108,7 @@ span.cover { display: grid; place-items: center; padding: 8px; text-align: cente
 .cards .facts, .gap { font-size: 14px; line-height: 1.4; }
 .cards a { display: block; color: var(--ink); text-decoration: none; }
 .cards a:hover .title { text-decoration: underline; }
+.cards .facts a { display: inline; color: var(--accent); text-decoration: underline; }
 .gap { color: light-dark(#8a4b00, #e5b06a); }
 .empty span.cover { background: none; border: 1px dashed var(--soft); }
 .empty img.cover { opacity: .35; }

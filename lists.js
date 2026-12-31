@@ -8,8 +8,8 @@
   function franchises(list, page) {
     const cards = make("ul", { class: "cards" }), select = make("select");
     fill(select, Object.entries(MINE).map(([key, [name]]) => [key, name]), "");
-    const draw = () => cards.replaceChildren(...list.sets.map((f, n) => [f, n + 1]).filter(([f]) => MINE[select.value][1](f)).map(([f, n]) => make("li", {}, make("a", { href: address("franchises", { one: f.key }) }, cover({ ...f.face, title: f.name }), make("span", { class: "title" }, f.name)),
-      make("span", { class: "facts" }, `${n}. ★ ${f.critics}`), make("span", { class: f.have ? "facts" : "gap" }, f.have ? `You have ${count(f.have)} of ${plural(f.games, "game")}` : `${plural(f.games, "game")}, none yours`), f.done ? make("span", { class: "read" }, `✓ ${count(f.done)} completed`) : null)));
+    const draw = () => cards.replaceChildren(...list.sets.map((f, n) => [f, n + 1]).filter(([f]) => MINE[select.value][1](f)).map(([f, n]) => make("li", {}, make(f.parts.length ? "div" : "a", f.parts.length ? {} : { href: address("franchises", { one: f.key }) }, cover({ ...f.face, title: f.name }), make("span", { class: "title" }, f.name)),
+      make("span", { class: "facts" }, `${n}. ${f.sold ? `${count(f.sold)} million sold` : `★ ${f.critics}`}`), f.parts.length ? make("span", { class: "facts" }, ...f.parts.flatMap(([key, name], n) => [n ? ", " : "", make("a", { href: address("franchises", { one: key }) }, name)])) : null, make("span", { class: f.have ? "facts" : "gap" }, f.have ? `You have ${count(f.have)} of ${plural(f.games, "game")}` : `${plural(f.games, "game")}, none yours`), f.done ? make("span", { class: "read" }, `✓ ${count(f.done)} completed`) : null)));
     select.addEventListener("change", draw);
     page.replaceChildren(make("p", {}, make("a", { href: "#lists" }, "← All lists")), make("h2", {}, list.name), make("p", { class: "hint" }, list.about), make("p", {}, `You have games of ${count(list.have)} of the ${count(list.total)}.`), make("div", { class: "row" }, make("label", {}, "Show", select)), cards);
     draw();
