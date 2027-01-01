@@ -12,7 +12,7 @@ const Finding = {};
   const FAMILY = { ...IN, nintendo: [...IN.nintendo, "Virtual Boy"] };
   const level = (row, place) => ((FAMILY[place] ?? [place]).some((one) => row.on.includes(one)) ? 3 : 2 - row.checked[Number(place === "PC" || place === "pc")]);
   const EMPTY = { year: null, genre: "", subgenre: "", critics: null, users: null, hours: null, hours_all: null, status: "new", rating: null, intent: null, owned: false, wanted: false, platforms: [], have: [], inside: [], parent: "", said: "", why: [],
-    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, languages: {}, spoken: {}, sizes: {}, sold: {}, launchers: {}, steam: null, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", collected: [], exclusive: {}, on: [], checked: [0, 0], dlc: false, mine: false };
+    view: "", text: "", suggested: 0, last: "", listed: false, here: [], groups: [], played: [], region: [], chinese: [], copy: [], emulators: {}, languages: {}, spoken: {}, sizes: {}, sold: {}, launchers: {}, steam: null, density: {}, eager: null, interest: null, in_sheet: null, series: "", of: "", rows: [], formats: {}, large: "", collected: [], exclusive: {}, on: [], checked: [0, 0], dlc: false, mine: false };
   Finding.join = (files) => {
     const all = new Map();
     for (const { rows } of files) for (const row of rows) {
@@ -46,10 +46,12 @@ const Finding = {};
     suggested: (a, b) => b.suggested - a.suggested, last: (a, b) => !a.last - !b.last || (a.last < b.last) - (a.last > b.last) };
   const spoken = (some, place) => Object.fromEntries(["text", "voice"].map((kind, n) => [kind, [...new Set(Object.entries(some).flatMap(([platform, both]) => (at(platform, place) ? both[n] : [])))]]));
   const sizeOf = (row, place, mine) => Object.entries(row.sizes).filter(([platform]) => at(platform, place)).map(([, both]) => both[Number(mine)]).reduce((best, one) => (one && (!best || one[0] > best[0]) ? one : best), null);
+  const densityOf = (row, place) => Object.entries(row.density).filter(([platform]) => at(platform, place)).map(([, one]) => one).reduce((best, one) => { const more = best ? (one[1] === "sheet") - (best[1] === "sheet") || one[0] - best[0] || (one[1] === "estimate") - (best[1] === "estimate") : 1; return more > 0 ? one : best; }, null);
   Finding.find = (rows, wanted) => {
     const group = wanted.in ?? "", scope = wanted.scope ?? "mine", words = plain(wanted.q ?? "").split(" ").filter(Boolean), chosen = FIELDS.filter((field) => wanted[field]);
     const limits = [["hours", "hours", true], ["critics", "critics", false], ["from", "year", false], ["until", "year", true]].map(([name, field, most]) => [number(wanted[name]), field, most]).filter(([limit]) => limit != null);
     const away = isAway(group), place = away && scope !== "discover" ? "" : wanted.platform || group;
+    const least = number(wanted.density);
     const found = [], counts = Object.fromEntries(FIELDS.map((field) => [field, new Map()]));
     const [on, off] = ["on", "off"].map((name) => (wanted[name] ?? "").split(",").filter(Boolean)), most = { probably: 1, unknown: 2 }[wanted.sure] ?? 0, unsure = [0, 0];
     for (const row of rows) {
@@ -57,6 +59,7 @@ const Finding = {};
       if (!inScope(row, scope, wanted.show ?? "", group) || !words.every((word) => row.text.includes(word))) continue;
       if (limits.some(([limit, field, most]) => row[field] == null || (most ? row[field] > limit : row[field] < limit))) continue;
       if (!on.every((one) => level(row, one) === 3)) continue;
+      if (least != null && !(densityOf(row, place)?.[0] >= least)) continue;
       const missing = Math.max(0, ...off.map((one) => level(row, one)));
       if (missing === 3) continue;
       const here = (platforms) => (group ? platforms.filter((one) => groupOf(one) === group) : platforms);
@@ -74,11 +77,14 @@ const Finding = {};
     if (wanted.sort === "large" || wanted.sort === "small") {
       const way = wanted.sort === "large" ? -1 : 1, all = new Map(found.map((row) => [row, size(row)?.[0]]));
       found.sort((a, b) => (all.get(a) == null) - (all.get(b) == null) || way * ((all.get(a) ?? 0) - (all.get(b) ?? 0)));
+    } else if (wanted.sort === "dense" || wanted.sort === "light") {
+      const way = wanted.sort === "dense" ? -1 : 1, all = new Map(found.map((row) => [row, densityOf(row, place)?.[0]]));
+      found.sort((a, b) => (all.get(a) == null) - (all.get(b) == null) || way * ((all.get(a) ?? 0) - (all.get(b) ?? 0)));
     } else if (wanted.sort === "sold") found.sort((a, b) => (sold(b)?.[0] ?? 0) - (sold(a)?.[0] ?? 0));
     else found.sort(ORDERS[wanted.sort] ?? ORDERS[{ discover: "suggested", played: "last" }[scope] ?? "title"]);
     const start = number(wanted.start) ?? 0;
     return { total: found.length, owned: found.filter((row) => inGroup(row, group)).length, done: found.filter((row) => DONE.has(row.status)).length, hours: Math.round(found.reduce((sum, row) => sum + (row.hours ?? 0), 0)),
-      games: found.slice(start, start + STEP).map((row) => ({ ...brief(row, group), size: size(row), sold: sold(row), steam: row.steam })), choices: Object.fromEntries(FIELDS.map((field) => [field, [...counts[field]].sort((a, b) => b[1] - a[1])])), unsure };
+      games: found.slice(start, start + STEP).map((row) => ({ ...brief(row, group), size: size(row), sold: sold(row), steam: row.steam, density: densityOf(row, place) })), choices: Object.fromEntries(FIELDS.map((field) => [field, [...counts[field]].sort((a, b) => b[1] - a[1])])), unsure };
   };
   const asked = (row, question, group) => ({ ...brief(row, group), answer: row[question], in_sheet: row.in_sheet, series: row.series, of: row.of, rows: row.rows });
   const inSeries = (a, b) => a.o - b.o;

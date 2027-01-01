@@ -8,24 +8,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My games">
 <title>My games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b4f8f' d='M6 1h4v5h5v4h-5v5H6v-5H1V6h5z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=23a7a4bc">
-<link rel="stylesheet" href="shell.css?v=23a7a4bc">
-<script src="marks.js?v=23a7a4bc"></script>
-<script src="finding.js?v=23a7a4bc"></script>
-<script src="shell.js?v=23a7a4bc"></script>
-<script src="app.js?v=23a7a4bc" defer></script>
-<script src="menu.js?v=23a7a4bc" defer></script>
-<script src="cards.js?v=23a7a4bc" defer></script>
-<script src="mylist.js?v=23a7a4bc" defer></script>
-<script src="shelf.js?v=23a7a4bc" defer></script>
-<script src="sets.js?v=23a7a4bc" defer></script>
-<script src="next.js?v=23a7a4bc" defer></script>
-<script src="lists.js?v=23a7a4bc" defer></script>
-<script src="history.js?v=23a7a4bc" defer></script>
-<script src="review.js?v=23a7a4bc" defer></script>
-<script src="catalogue.js?v=23a7a4bc" defer></script>
-<script src="tabletop.js?v=23a7a4bc" defer></script>
-<script src="achievements.js?v=23a7a4bc" defer></script>
+<link rel="stylesheet" href="style.css?v=fc161c1a">
+<link rel="stylesheet" href="shell.css?v=fc161c1a">
+<script src="marks.js?v=fc161c1a"></script>
+<script src="finding.js?v=fc161c1a"></script>
+<script src="shell.js?v=fc161c1a"></script>
+<script src="app.js?v=fc161c1a" defer></script>
+<script src="menu.js?v=fc161c1a" defer></script>
+<script src="cards.js?v=fc161c1a" defer></script>
+<script src="mylist.js?v=fc161c1a" defer></script>
+<script src="shelf.js?v=fc161c1a" defer></script>
+<script src="sets.js?v=fc161c1a" defer></script>
+<script src="next.js?v=fc161c1a" defer></script>
+<script src="lists.js?v=fc161c1a" defer></script>
+<script src="history.js?v=fc161c1a" defer></script>
+<script src="review.js?v=fc161c1a" defer></script>
+<script src="catalogue.js?v=fc161c1a" defer></script>
+<script src="tabletop.js?v=fc161c1a" defer></script>
+<script src="achievements.js?v=fc161c1a" defer></script>
 </head>
 <body>
 <header>
@@ -102,10 +102,11 @@
         <label id="shelf-voice">Voice language <select name="voice"></select></label>
         <label id="shelf-chinese">Chinese version <select name="chinese"></select></label>
         <label>Critics <select name="critics"><option value="">Any score</option><option value="90">90 or more</option><option value="85">85 or more</option><option value="80">80 or more</option><option value="75">75 or more</option><option value="70">70 or more</option></select></label>
+        <label data-for="mine played">Language density <select name="density"><option value="">Any</option><option value="9">9 or more</option><option value="8">8 or more</option><option value="7">7 or more</option><option value="5">5 or more</option><option value="3">3 or more</option></select></label>
         <label>Longest (hours) <input name="hours" type="number" min="0" step="any" placeholder="any"></label>
         <label>From year <input name="from" type="number" placeholder="any"></label>
         <label>Until <input name="until" type="number" placeholder="any"></label>
-        <label>Sort by <select name="sort"><option value="suggested">Suggested for you</option><option value="title">Title</option><option value="last">Last completed</option><option value="critics">Critic score</option><option value="users">User score</option><option value="steam">Steam rating</option><option value="sold">Best-selling</option><option value="intent">Eagerness</option><option value="rating">My rating</option><option value="short">Shortest</option><option value="long">Longest</option><option value="large">Largest file size</option><option value="small">Smallest file size</option><option value="year">Newest</option><option value="old">Oldest</option></select></label>
+        <label>Sort by <select name="sort"><option value="suggested">Suggested for you</option><option value="title">Title</option><option value="last">Last completed</option><option value="critics">Critic score</option><option value="users">User score</option><option value="steam">Steam rating</option><option value="sold">Best-selling</option><option value="intent">Eagerness</option><option value="rating">My rating</option><option value="short">Shortest</option><option value="long">Longest</option><option value="dense" data-mine>Highest language density</option><option value="light" data-mine>Lowest language density</option><option value="large">Largest file size</option><option value="small">Smallest file size</option><option value="year">Newest</option><option value="old">Oldest</option></select></label>
         <button type="reset">Clear</button>
       </div>
     </form>

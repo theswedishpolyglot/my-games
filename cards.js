@@ -44,11 +44,13 @@ function steamLines(game) {
     make("span", { class: "facts" }, one.label, make("small", {}, one.reviews == null ? "number of reviews not known" : plural(one.reviews, "review")))));
   return lines.length ? [make("h3", {}, "Steam players"), make("ul", { class: "lines" }, ...lines)] : [];
 }
+const DENSITY = { sheet: "", estimate: "estimate", guess: "estimate, a guess" };
+const densityText = (value, source) => `${value.toLocaleString("en")} of 10${DENSITY[source] ? ` (${DENSITY[source]})` : ""}`;
 function card(game, { group = "", missing = false, more = null } = {}) {
   const have = haveText(game), lacks = missing && !game.owned && !have;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
     make("span", { class: "facts" }, [game.year, kindText(game), have ? "" : game.platforms.join(", ")].filter(Boolean).join(" · ")),
-    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, game.sold ? make("span", { class: "facts" }, game.sold === "none" ? "Sales not known" : soldText(game.sold)) : null, game.steam ? make("span", { class: "facts" }, game.steam === "none" ? "No rating on Steam" : steamText(game.steam)) : null, mark(game)), more);
+    have ? make("span", { class: "facts have" }, have) : game.owned ? make("span", { class: "facts have" }, "You have it") : lacks ? make("span", { class: "gap" }, "Missing") : null, game.size ? make("span", { class: "facts" }, game.size === "none" ? "Size not known" : sizeText(game.size)) : null, game.sold ? make("span", { class: "facts" }, game.sold === "none" ? "Sales not known" : soldText(game.sold)) : null, game.steam ? make("span", { class: "facts" }, game.steam === "none" ? "No rating on Steam" : steamText(game.steam)) : null, game.density ? make("span", { class: "facts" }, game.density === "none" ? "Language density not known" : `Language density ${densityText(...game.density)}`) : null, mark(game)), more);
 }
 const tell = async (game, said, problem) => {
   const answer = await send("say", { key: game.key, said });
@@ -179,7 +181,7 @@ PAGES.game = async (query) => {
   const copies = game.copies.filter((copy) => copy.owned), other = game.copies.filter((copy) => !copy.owned);
   const line = (copy) => make("li", {}, make("div", {}, make("strong", {}, copy.title), make("small", {}, [copy.platform, copy.place && `from ${copy.place}`, copy.format === "N/A" ? "comes with another edition or collection" : copy.format.toLowerCase(),
     copy.japanese_audio && !copy.languages?.voice ? "Japanese voices" : "", copy.chinese ? "Chinese text or voices" : "", copy.received || !copy.owned ? "" : "not received yet", copy.broken ? "does not work" : ""].filter(Boolean).join(" · ")),
-    copyLanguages(copy.languages) ? make("small", {}, copyLanguages(copy.languages)) : null, sizeOf(copy.size) ? make("small", {}, `Size: ${[sizeOf(copy.size), copy.platform === "Steam" ? copy.size.note : ""].filter(Boolean).join(", ")}`) : null, copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
+    copyLanguages(copy.languages) ? make("small", {}, copyLanguages(copy.languages)) : null, sizeOf(copy.size) ? make("small", {}, `Size: ${[sizeOf(copy.size), copy.platform === "Steam" ? copy.size.note : ""].filter(Boolean).join(", ")}`) : null, copy.density ? make("small", {}, `Language density: ${densityText(copy.density.value, copy.density.from)}${copy.density.note ? `. ${copy.density.note}` : ""}`) : null, copy.comment ? make("small", {}, copy.comment) : null), make("span", { class: "facts" }, [usd(copy.price), copy.completed_on ? `completed ${copy.completed_on}` : ""].filter(Boolean).join(" · ")));
   const lists = game.lists.length ? make("p", { class: "tick-row" }, "In your lists: ", ...game.lists.map((list) => {
     const box = make("input", { type: "checkbox" });
     box.checked = list.inside;

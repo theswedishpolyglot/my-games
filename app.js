@@ -70,7 +70,7 @@ function details(game) {
       .filter(([n]) => n != null).map(([n, what]) => `${n} (${what})`).join(", ")],
     ["Trophies", game.trophies == null ? null : `${game.trophies}` + (game.unattainable ? `, ${game.unattainable} unattainable` : "")],
     ["Time per attainable trophy", game.minutes_per_trophy == null ? null : `${game.minutes_per_trophy} minutes`],
-    ["Language density", game.language_density], ["Japanese audio", game.japanese_audio ? "Yes" : null],
+    ["Language density", game.density && densityText(game.density.value, game.density.from)], ["Japanese audio", game.japanese_audio ? "Yes" : null],
     ["Chinese text or audio", game.chinese ? "Yes" : null], ["Local co-op campaign", game.coop ? "Yes" : null],
     ["Price paid", usd(game.price)], ["Price per hour", usd(game.price_per_hour)],
     ["My rating", game.rating == null ? null : `${game.rating} of 10`], ["Main story completed", game.completed_on],
