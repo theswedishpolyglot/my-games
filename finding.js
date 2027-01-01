@@ -46,7 +46,7 @@ const Finding = {};
     suggested: (a, b) => b.suggested - a.suggested, last: (a, b) => !a.last - !b.last || (a.last < b.last) - (a.last > b.last) };
   const spoken = (some, place) => Object.fromEntries(["text", "voice"].map((kind, n) => [kind, [...new Set(Object.entries(some).flatMap(([platform, both]) => (at(platform, place) ? both[n] : [])))]]));
   const sizeOf = (row, place, mine) => Object.entries(row.sizes).filter(([platform]) => at(platform, place)).map(([, both]) => both[Number(mine)]).reduce((best, one) => (one && (!best || one[0] > best[0]) ? one : best), null);
-  const densityOf = (row, place) => Object.entries(row.density).filter(([platform]) => at(platform, place)).map(([, one]) => one).reduce((best, one) => { const more = best ? (one[1] === "sheet") - (best[1] === "sheet") || one[0] - best[0] || (one[1] === "estimate") - (best[1] === "estimate") : 1; return more > 0 ? one : best; }, null);
+  const densityOf = (row, place) => Object.entries(row.density).filter(([platform]) => at(platform, place)).map(([, one]) => one).reduce((best, one) => { const more = best ? one[0] - best[0] || (one[1] === "estimate") - (best[1] === "estimate") : 1; return more > 0 ? one : best; }, null);
   Finding.find = (rows, wanted) => {
     const group = wanted.in ?? "", scope = wanted.scope ?? "mine", words = plain(wanted.q ?? "").split(" ").filter(Boolean), chosen = FIELDS.filter((field) => wanted[field]);
     const limits = [["hours", "hours", true], ["critics", "critics", false], ["from", "year", false], ["until", "year", true]].map(([name, field, most]) => [number(wanted[name]), field, most]).filter(([limit]) => limit != null);

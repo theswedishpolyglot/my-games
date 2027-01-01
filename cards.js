@@ -44,8 +44,8 @@ function steamLines(game) {
     make("span", { class: "facts" }, one.label, make("small", {}, one.reviews == null ? "number of reviews not known" : plural(one.reviews, "review")))));
   return lines.length ? [make("h3", {}, "Steam players"), make("ul", { class: "lines" }, ...lines)] : [];
 }
-const DENSITY = { sheet: "", estimate: "estimate", guess: "estimate, a guess" };
-const densityText = (value, source) => `${value.toLocaleString("en")} of 10${DENSITY[source] ? ` (${DENSITY[source]})` : ""}`;
+const DENSITY = { estimate: "estimate", guess: "estimate, a guess" };
+const densityText = (value, source) => `${value.toLocaleString("en")} of 10 (${DENSITY[source]})`;
 function card(game, { group = "", missing = false, more = null } = {}) {
   const have = haveText(game), lacks = missing && !game.owned && !have;
   return make("li", lacks ? { class: "empty" } : {}, make("a", { href: gameLink(game.key) }, cover(game, group), make("span", { class: "title" }, game.title),
